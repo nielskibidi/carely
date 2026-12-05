@@ -10,13 +10,13 @@ All text shown on screen is in **Indonesian**. This document is in English, so e
 
 ## 1. Brand
 
-| Item | Value |
-|---|---|
-| Name | **Carely** |
-| Tagline | "Daftar berobat jadi lebih mudah." |
-| Personality | Calm, clean, trustworthy, friendly. Never cold or scary like a hospital form. |
-| Voice | Short, polite, simple Indonesian. Talk to the patient as "Anda". |
-| Logo | A simple rounded plus sign or heart shape in teal, next to the word "Carely" in a semibold font. Keep it flat (no gradients, no shadows). |
+| Item        | Value                                                                                                                                     |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Name        | **Carely**                                                                                                                                |
+| Tagline     | "Daftar berobat jadi lebih mudah."                                                                                                        |
+| Personality | Calm, clean, trustworthy, friendly. Never cold or scary like a hospital form.                                                             |
+| Voice       | Short, polite, simple Indonesian. Talk to the patient as "Anda".                                                                          |
+| Logo        | A simple rounded plus sign or heart shape in teal, next to the word "Carely" in a semibold font. Keep it flat (no gradients, no shadows). |
 
 ---
 
@@ -38,34 +38,34 @@ Colors are set **once** in `resources/css/app.css` as theme variables. Component
 
 ### 3.1 Palette (light mode)
 
-| Role | Name | Hex | Tailwind | Use |
-|---|---|---|---|---|
-| Primary | Deep teal | `#0F766E` | `teal-700` | Main buttons, links, active menu |
-| Primary hover | Darker teal | `#115E59` | `teal-800` | Hover and pressed state |
-| Primary soft | Pale teal | `#F0FDFA` | `teal-50` | Selected rows, soft backgrounds |
-| Accent | Bright teal | `#14B8A6` | `teal-500` | Highlights, icons, progress |
-| Secondary | Blue | `#2563EB` | `blue-600` | Info, secondary links |
-| Background | Soft white | `#F8FAFC` | `slate-50` | Page background |
-| Surface | White | `#FFFFFF` | `white` | Cards, dialogs |
-| Border | Light gray | `#E2E8F0` | `slate-200` | Borders and dividers |
-| Text | Dark navy | `#0F172A` | `slate-900` | Main text |
-| Text muted | Gray | `#475569` | `slate-600` | Help text, labels |
-| Success | Green | `#16A34A` | `green-600` | Success messages |
-| Warning | Amber | `#F59E0B` | `amber-500` | Warnings, "called" status |
-| Danger | Red | `#DC2626` | `red-600` | Errors, destructive actions |
+| Role          | Name        | Hex       | Tailwind    | Use                              |
+| ------------- | ----------- | --------- | ----------- | -------------------------------- |
+| Primary       | Deep teal   | `#0F766E` | `teal-700`  | Main buttons, links, active menu |
+| Primary hover | Darker teal | `#115E59` | `teal-800`  | Hover and pressed state          |
+| Primary soft  | Pale teal   | `#F0FDFA` | `teal-50`   | Selected rows, soft backgrounds  |
+| Accent        | Bright teal | `#14B8A6` | `teal-500`  | Highlights, icons, progress      |
+| Secondary     | Blue        | `#2563EB` | `blue-600`  | Info, secondary links            |
+| Background    | Soft white  | `#F8FAFC` | `slate-50`  | Page background                  |
+| Surface       | White       | `#FFFFFF` | `white`     | Cards, dialogs                   |
+| Border        | Light gray  | `#E2E8F0` | `slate-200` | Borders and dividers             |
+| Text          | Dark navy   | `#0F172A` | `slate-900` | Main text                        |
+| Text muted    | Gray        | `#475569` | `slate-600` | Help text, labels                |
+| Success       | Green       | `#16A34A` | `green-600` | Success messages                 |
+| Warning       | Amber       | `#F59E0B` | `amber-500` | Warnings, "called" status        |
+| Danger        | Red         | `#DC2626` | `red-600`   | Errors, destructive actions      |
 
 ### 3.2 Dark mode
 
 The starter kit supports dark mode. Keep teal as the main color but lighten it so it stays readable.
 
-| Role | Dark value |
-|---|---|
-| Background | `#0B1220` (very dark navy) |
-| Surface | `#111827` |
-| Border | `#1F2937` |
-| Text | `#F1F5F9` |
-| Text muted | `#94A3B8` |
-| Primary | `#2DD4BF` (`teal-400`) with dark text `#042F2E` on it |
+| Role       | Dark value                                            |
+| ---------- | ----------------------------------------------------- |
+| Background | `#0B1220` (very dark navy)                            |
+| Surface    | `#111827`                                             |
+| Border     | `#1F2937`                                             |
+| Text       | `#F1F5F9`                                             |
+| Text muted | `#94A3B8`                                             |
+| Primary    | `#2DD4BF` (`teal-400`) with dark text `#042F2E` on it |
 
 ### 3.3 Contrast rules
 
@@ -88,23 +88,23 @@ The starter kit stores theme colors as CSS variables (for example `--primary`, `
 
 ## 4. Typography
 
-| Item | Value |
-|---|---|
-| Font | **Inter** (or the starter kit default sans-serif). Fallback: `system-ui, sans-serif`. |
-| Base size | **16 px minimum** for body text. Never use text below 14 px (only for rare captions). |
-| Line height | 1.5 for body, 1.25 for headings |
-| Weights | 400 (body), 500 (labels), 600 (headings, buttons) |
-| Numbers | Use tabular numbers for queue numbers, times, and tables (`tabular-nums`) |
+| Item        | Value                                                                                 |
+| ----------- | ------------------------------------------------------------------------------------- |
+| Font        | **Inter** (or the starter kit default sans-serif). Fallback: `system-ui, sans-serif`. |
+| Base size   | **16 px minimum** for body text. Never use text below 14 px (only for rare captions). |
+| Line height | 1.5 for body, 1.25 for headings                                                       |
+| Weights     | 400 (body), 500 (labels), 600 (headings, buttons)                                     |
+| Numbers     | Use tabular numbers for queue numbers, times, and tables (`tabular-nums`)             |
 
-| Style | Size | Weight | Use |
-|---|---|---|---|
-| Display | 48 to 72 px | 700 | Queue number on the display screen |
-| Heading 1 | 28 px (mobile 24) | 600 | Page title |
-| Heading 2 | 22 px | 600 | Section title |
-| Heading 3 | 18 px | 600 | Card title |
-| Body | 16 px | 400 | Normal text |
-| Label | 16 px | 500 | Form labels |
-| Caption | 14 px | 400 | Help text, hints |
+| Style     | Size              | Weight | Use                                |
+| --------- | ----------------- | ------ | ---------------------------------- |
+| Display   | 48 to 72 px       | 700    | Queue number on the display screen |
+| Heading 1 | 28 px (mobile 24) | 600    | Page title                         |
+| Heading 2 | 22 px             | 600    | Section title                      |
+| Heading 3 | 18 px             | 600    | Card title                         |
+| Body      | 16 px             | 400    | Normal text                        |
+| Label     | 16 px             | 500    | Form labels                        |
+| Caption   | 14 px             | 400    | Help text, hints                   |
 
 ---
 
@@ -134,21 +134,21 @@ The starter kit stores theme colors as CSS variables (for example `--primary`, `
 
 ### 6.3 Menu by role (labels shown in Indonesian)
 
-| Role | Menu items |
-|---|---|
-| Patient | Beranda, Daftar Berobat, Riwayat Pendaftaran, Akun |
-| Counter staff | Pasien, Pendaftaran, Check-in, Cetak |
-| Clinic staff | Antrean Hari Ini |
-| Admin | Dashboard, Poli, Dokter, Jadwal & Kuota, Pengguna, Laporan |
-| Management | Laporan |
+| Role          | Menu items                                                 |
+| ------------- | ---------------------------------------------------------- |
+| Patient       | Beranda, Daftar Berobat, Riwayat Pendaftaran, Akun         |
+| Counter staff | Pasien, Pendaftaran, Check-in, Cetak                       |
+| Clinic staff  | Antrean Hari Ini                                           |
+| Admin         | Dashboard, Poli, Dokter, Jadwal & Kuota, Pengguna, Laporan |
+| Management    | Laporan                                                    |
 
 ### 6.4 Responsive breakpoints
 
-| Name | Width | Behavior |
-|---|---|---|
-| Mobile | < 640 px | Single column, bottom nav (patient), sidebar becomes a drawer (staff) |
-| Tablet | 640 to 1023 px | Two columns where useful |
-| Desktop | >= 1024 px | Full sidebar, tables with all columns |
+| Name    | Width          | Behavior                                                              |
+| ------- | -------------- | --------------------------------------------------------------------- |
+| Mobile  | < 640 px       | Single column, bottom nav (patient), sidebar becomes a drawer (staff) |
+| Tablet  | 640 to 1023 px | Two columns where useful                                              |
+| Desktop | >= 1024 px     | Full sidebar, tables with all columns                                 |
 
 Design **mobile first**, then enlarge.
 
@@ -160,12 +160,12 @@ Use shadcn-vue components. Style them through theme variables only.
 
 ### 7.1 Buttons
 
-| Type | Look | Use |
-|---|---|---|
-| Primary | Solid teal, white text | One main action per screen ("Lanjut", "Konfirmasi") |
-| Secondary | White with border | Back, cancel |
-| Ghost | No background | Small actions in tables |
-| Destructive | Solid red | Cancel registration, delete |
+| Type        | Look                   | Use                                                 |
+| ----------- | ---------------------- | --------------------------------------------------- |
+| Primary     | Solid teal, white text | One main action per screen ("Lanjut", "Konfirmasi") |
+| Secondary   | White with border      | Back, cancel                                        |
+| Ghost       | No background          | Small actions in tables                             |
+| Destructive | Solid red              | Cancel registration, delete                         |
 
 Rules: minimum height 44 px (48 px for the main action on mobile). Label is a verb. Show a spinner and disable the button while `form.processing`. Place the primary button on the right on desktop, full width on mobile.
 
@@ -190,14 +190,14 @@ Rules: minimum height 44 px (48 px for the main action on mobile). Label is a ve
 
 Always show **text + color** (and an icon when space allows).
 
-| Status | Indonesian label | Color |
-|---|---|---|
-| registered | Terdaftar | Blue |
-| checked_in | Sudah check-in | Teal |
-| called | Dipanggil | Amber |
-| completed | Selesai | Green |
-| cancelled | Dibatalkan | Gray |
-| no_show | Tidak hadir | Red |
+| Status     | Indonesian label | Color |
+| ---------- | ---------------- | ----- |
+| registered | Terdaftar        | Blue  |
+| checked_in | Sudah check-in   | Teal  |
+| called     | Dipanggil        | Amber |
+| completed  | Selesai          | Green |
+| cancelled  | Dibatalkan       | Gray  |
+| no_show    | Tidak hadir      | Red   |
 
 ### 7.5 Notifications (toasts) and alerts
 
@@ -225,14 +225,14 @@ Use `lucide-vue-next`. Size 20 px by default (24 px for main actions). Icons alw
 
 One step per screen. Show a stepper at the top. Keep a "Kembali" button on every step. Save progress in memory while the wizard is open (do not store personal data in the browser's storage).
 
-| Step | Title (Indonesian) | Content |
-|---|---|---|
-| 1 | Jenis Pasien | Choose "Pasien baru" or "Pasien lama" (two big cards) |
-| 2 | Data Diri | New patient: personal data form. Existing patient: medical record number or NIK |
-| 3 | Pilih Poli & Dokter | Clinic list, then doctors with specialty and remaining quota |
-| 4 | Pilih Tanggal | Date picker showing only available days |
-| 5 | Pembayaran | Umum, BPJS, or Asuransi. BPJS/Asuransi shows a card number field |
-| 6 | Periksa & Konfirmasi | Summary of all choices with "Ubah" links, then the main "Konfirmasi" button |
+| Step | Title (Indonesian)   | Content                                                                         |
+| ---- | -------------------- | ------------------------------------------------------------------------------- |
+| 1    | Jenis Pasien         | Choose "Pasien baru" or "Pasien lama" (two big cards)                           |
+| 2    | Data Diri            | New patient: personal data form. Existing patient: medical record number or NIK |
+| 3    | Pilih Poli & Dokter  | Clinic list, then doctors with specialty and remaining quota                    |
+| 4    | Pilih Tanggal        | Date picker showing only available days                                         |
+| 5    | Pembayaran           | Umum, BPJS, or Asuransi. BPJS/Asuransi shows a card number field                |
+| 6    | Periksa & Konfirmasi | Summary of all choices with "Ubah" links, then the main "Konfirmasi" button     |
 
 After confirm: a **receipt page** with booking code, queue number, estimated time, clinic, doctor, date, a QR code for check-in, and buttons "Unduh / Cetak" and "Batalkan".
 
@@ -274,10 +274,10 @@ Standard list + form pattern: table with search, "Tambah" button, edit in a dial
 
 Print templates are plain HTML/CSS (Blade is allowed here) with a print stylesheet. They use black text on white, with teal only for the logo and thin lines.
 
-| Document | Size | Contents |
-|---|---|---|
-| Registration receipt | A5 or 80 mm thermal | Logo, hospital name, booking code, queue number, patient name and medical record number, clinic, doctor, date, estimated time, payment type, QR code, short note ("Datang 15 menit sebelum jadwal.") |
-| Patient card | Card size (85.6 x 54 mm) | Logo, patient name, medical record number, birth date, QR code with the medical record number |
+| Document             | Size                     | Contents                                                                                                                                                                                             |
+| -------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Registration receipt | A5 or 80 mm thermal      | Logo, hospital name, booking code, queue number, patient name and medical record number, clinic, doctor, date, estimated time, payment type, QR code, short note ("Datang 15 menit sebelum jadwal.") |
+| Patient card         | Card size (85.6 x 54 mm) | Logo, patient name, medical record number, birth date, QR code with the medical record number                                                                                                        |
 
 Rules: big queue number (at least 32 pt), QR code at least 2.5 cm, nothing important near the edges, mask NIK.
 
@@ -287,14 +287,14 @@ Rules: big queue number (at least 32 pt), QR code at least 2.5 cm, nothing impor
 
 Every page that loads or changes data must handle these states:
 
-| State | What to show |
-|---|---|
-| Loading | Skeleton placeholders (not a blank page). Buttons show a spinner. |
-| Empty | A friendly message and one clear next action. Example: "Belum ada pendaftaran. Daftar berobat sekarang." |
-| Error | What went wrong, in plain words, and what to do. Example: "Kuota dokter untuk tanggal ini sudah penuh. Silakan pilih tanggal lain." |
-| Success | A clear confirmation with the next step. |
-| Offline / server error | "Koneksi bermasalah. Coba lagi sebentar lagi." with a "Coba lagi" button. |
-| No access (403) | "Anda tidak punya akses ke halaman ini." with a button back to home. |
+| State                  | What to show                                                                                                                        |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Loading                | Skeleton placeholders (not a blank page). Buttons show a spinner.                                                                   |
+| Empty                  | A friendly message and one clear next action. Example: "Belum ada pendaftaran. Daftar berobat sekarang."                            |
+| Error                  | What went wrong, in plain words, and what to do. Example: "Kuota dokter untuk tanggal ini sudah penuh. Silakan pilih tanggal lain." |
+| Success                | A clear confirmation with the next step.                                                                                            |
+| Offline / server error | "Koneksi bermasalah. Coba lagi sebentar lagi." with a "Coba lagi" button.                                                           |
+| No access (403)        | "Anda tidak punya akses ke halaman ini." with a button back to home.                                                                |
 
 ---
 
@@ -310,14 +310,14 @@ Writing rules:
 
 Examples:
 
-| Situation | Text |
-|---|---|
-| Success | "Pendaftaran berhasil. Nomor antrean Anda A-012." |
-| Quota full | "Kuota dokter pada tanggal ini sudah penuh. Silakan pilih tanggal lain." |
-| Duplicate registration | "Anda sudah terdaftar di poli ini pada tanggal tersebut." |
-| Duplicate NIK | "NIK ini sudah terdaftar. Silakan gunakan data pasien yang sudah ada." |
-| Too late to cancel | "Pendaftaran tidak bisa dibatalkan kurang dari 2 jam sebelum jadwal." |
-| Check-in reminder | "Datang 15 menit sebelum perkiraan jam dilayani dan tunjukkan kode QR ini." |
+| Situation              | Text                                                                        |
+| ---------------------- | --------------------------------------------------------------------------- |
+| Success                | "Pendaftaran berhasil. Nomor antrean Anda A-012."                           |
+| Quota full             | "Kuota dokter pada tanggal ini sudah penuh. Silakan pilih tanggal lain."    |
+| Duplicate registration | "Anda sudah terdaftar di poli ini pada tanggal tersebut."                   |
+| Duplicate NIK          | "NIK ini sudah terdaftar. Silakan gunakan data pasien yang sudah ada."      |
+| Too late to cancel     | "Pendaftaran tidak bisa dibatalkan kurang dari 2 jam sebelum jadwal."       |
+| Check-in reminder      | "Datang 15 menit sebelum perkiraan jam dilayani dan tunjukkan kode QR ini." |
 
 ---
 
@@ -346,15 +346,15 @@ Examples:
 
 ## 14. Do and Don't
 
-| Do | Don't |
-|---|---|
+| Do                                            | Don't                                            |
+| --------------------------------------------- | ------------------------------------------------ |
 | Use theme variables and shadcn-vue components | Write color codes or custom buttons in each page |
-| One main action per screen | Several competing primary buttons |
-| Show text with every status color | Use color alone |
-| Make mobile layouts first | Make wide tables that scroll sideways on a phone |
-| Keep forms short and in steps | Put 20 fields on one screen for patients |
-| Show friendly, specific errors | Show "Terjadi kesalahan" with no help |
-| Mask sensitive data in lists | Show full NIK and phone numbers everywhere |
+| One main action per screen                    | Several competing primary buttons                |
+| Show text with every status color             | Use color alone                                  |
+| Make mobile layouts first                     | Make wide tables that scroll sideways on a phone |
+| Keep forms short and in steps                 | Put 20 fields on one screen for patients         |
+| Show friendly, specific errors                | Show "Terjadi kesalahan" with no help            |
+| Mask sensitive data in lists                  | Show full NIK and phone numbers everywhere       |
 
 ---
 
