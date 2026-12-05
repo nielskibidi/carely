@@ -2,7 +2,7 @@
 
 **Carely** adalah aplikasi berbasis web untuk mengelola proses pendaftaran pasien rumah sakit, baik secara online maupun melalui loket pendaftaran. Sistem ini dirancang untuk mempermudah pasien dalam melakukan pendaftaran, membantu petugas mengelola antrean, serta meningkatkan efisiensi administrasi rumah sakit.
 
-> *"Daftar berobat jadi lebih mudah."*
+> _"Daftar berobat jadi lebih mudah."_
 
 ## Tentang Proyek
 
@@ -23,18 +23,18 @@ Carely dikembangkan sebagai solusi digital untuk menyederhanakan proses tersebut
 
 Fitur aplikasi dikembangkan secara bertahap berdasarkan prioritas kebutuhan sistem.
 
-| Modul | Deskripsi |
-|---|---|
-| Manajemen Akun | Pengelolaan akun, autentikasi, dan hak akses berdasarkan peran pengguna. |
-| Data Pasien | Pendaftaran pasien baru, pencarian data, dan pengelolaan informasi pasien. |
-| Nomor Rekam Medis | Pembuatan nomor rekam medis unik dan pemeriksaan NIK untuk mencegah duplikasi. |
-| Pendaftaran Kunjungan | Pemilihan klinik, dokter, tanggal, waktu kunjungan, dan metode pembayaran. |
-| Manajemen Antrean | Pembuatan kode booking dan nomor antrean secara otomatis. |
-| Pendaftaran Loket | Fasilitas pendaftaran pasien secara langsung melalui petugas rumah sakit. |
-| Data Master | Pengelolaan klinik, dokter, jadwal praktik, dan kuota pelayanan. |
-| Dokumen Pendaftaran | Pembuatan dan pencetakan bukti pendaftaran serta kartu pasien. |
-| Laporan Kunjungan | Rekapitulasi kunjungan berdasarkan periode, klinik, dokter, dan metode pembayaran. |
-| Notifikasi | Pengiriman konfirmasi pendaftaran dan pengingat jadwal kunjungan. |
+| Modul                 | Deskripsi                                                                          |
+| --------------------- | ---------------------------------------------------------------------------------- |
+| Manajemen Akun        | Pengelolaan akun, autentikasi, dan hak akses berdasarkan peran pengguna.           |
+| Data Pasien           | Pendaftaran pasien baru, pencarian data, dan pengelolaan informasi pasien.         |
+| Nomor Rekam Medis     | Pembuatan nomor rekam medis unik dan pemeriksaan NIK untuk mencegah duplikasi.     |
+| Pendaftaran Kunjungan | Pemilihan klinik, dokter, tanggal, waktu kunjungan, dan metode pembayaran.         |
+| Manajemen Antrean     | Pembuatan kode booking dan nomor antrean secara otomatis.                          |
+| Pendaftaran Loket     | Fasilitas pendaftaran pasien secara langsung melalui petugas rumah sakit.          |
+| Data Master           | Pengelolaan klinik, dokter, jadwal praktik, dan kuota pelayanan.                   |
+| Dokumen Pendaftaran   | Pembuatan dan pencetakan bukti pendaftaran serta kartu pasien.                     |
+| Laporan Kunjungan     | Rekapitulasi kunjungan berdasarkan periode, klinik, dokter, dan metode pembayaran. |
+| Notifikasi            | Pengiriman konfirmasi pendaftaran dan pengingat jadwal kunjungan.                  |
 
 **Catatan:** Tidak seluruh fitur telah diimplementasikan. Pengembangan mengikuti tahapan yang dijelaskan pada bagian roadmap.
 
@@ -42,34 +42,34 @@ Fitur aplikasi dikembangkan secara bertahap berdasarkan prioritas kebutuhan sist
 
 Carely dirancang untuk beberapa kategori pengguna dengan hak akses dan kebutuhan yang berbeda.
 
-| Pengguna | Hak Akses dan Tanggung Jawab |
-|---|---|
-| Pasien | Mengelola informasi akun, melakukan pendaftaran, dan melihat informasi kunjungan. |
-| Petugas Pendaftaran | Mencari data pasien, mendaftarkan pasien di loket, dan mencetak dokumen pendaftaran. |
-| Petugas Klinik / Perawat | Melihat daftar pasien dan mengelola pemanggilan antrean. |
-| Administrator | Mengelola data klinik, dokter, jadwal, kuota, akun petugas, dan hak akses. |
-| Manajemen | Memantau laporan kunjungan dan informasi operasional pendaftaran. |
+| Pengguna                 | Hak Akses dan Tanggung Jawab                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------ |
+| Pasien                   | Mengelola informasi akun, melakukan pendaftaran, dan melihat informasi kunjungan.    |
+| Petugas Pendaftaran      | Mencari data pasien, mendaftarkan pasien di loket, dan mencetak dokumen pendaftaran. |
+| Petugas Klinik / Perawat | Melihat daftar pasien dan mengelola pemanggilan antrean.                             |
+| Administrator            | Mengelola data klinik, dokter, jadwal, kuota, akun petugas, dan hak akses.           |
+| Manajemen                | Memantau laporan kunjungan dan informasi operasional pendaftaran.                    |
 
 ## Teknologi yang Digunakan
 
 Carely menggunakan arsitektur **Modular Monolith** berbasis Laravel dengan pemisahan tanggung jawab antara frontend, backend, dan pengelolaan data.
 
-| Komponen | Teknologi |
-|---|---|
-| Backend | PHP 8.3+, Laravel 13 |
-| Frontend | Vue 3, TypeScript |
-| Frontend Integration | Inertia.js |
-| CSS Framework | Tailwind CSS |
-| UI Components | shadcn-vue |
-| Icons | Lucide |
-| Database | MySQL 8 / MariaDB |
-| ORM | Laravel Eloquent |
-| Authentication | Laravel Starter Kit |
-| Role & Permission | Spatie Laravel Permission |
-| Testing | Pest |
-| PHP Formatter | Laravel Pint |
+| Komponen                | Teknologi                   |
+| ----------------------- | --------------------------- |
+| Backend                 | PHP 8.3+, Laravel 13        |
+| Frontend                | Vue 3, TypeScript           |
+| Frontend Integration    | Inertia.js                  |
+| CSS Framework           | Tailwind CSS                |
+| UI Components           | shadcn-vue                  |
+| Icons                   | Lucide                      |
+| Database                | MySQL 8 / MariaDB           |
+| ORM                     | Laravel Eloquent            |
+| Authentication          | Laravel Starter Kit         |
+| Role & Permission       | Spatie Laravel Permission   |
+| Testing                 | Pest                        |
+| PHP Formatter           | Laravel Pint                |
 | Development Environment | Laragon, Visual Studio Code |
-| Build Tool | Vite |
+| Build Tool              | Vite                        |
 
 ## Arsitektur Sistem
 
@@ -183,17 +183,17 @@ Akses aplikasi melalui alamat lokal yang ditampilkan oleh server.
 
 Beberapa perintah yang digunakan selama proses pengembangan:
 
-| Perintah | Fungsi |
-|---|---|
-| `php artisan serve` | Menjalankan server Laravel. |
-| `npm run dev` | Menjalankan Vite development server. |
-| `composer run dev` | Menjalankan proses pengembangan secara bersamaan. |
-| `php artisan migrate` | Menjalankan migrasi database. |
+| Perintah                           | Fungsi                                                    |
+| ---------------------------------- | --------------------------------------------------------- |
+| `php artisan serve`                | Menjalankan server Laravel.                               |
+| `npm run dev`                      | Menjalankan Vite development server.                      |
+| `composer run dev`                 | Menjalankan proses pengembangan secara bersamaan.         |
+| `php artisan migrate`              | Menjalankan migrasi database.                             |
 | `php artisan migrate:fresh --seed` | Menghapus dan membangun ulang database beserta data awal. |
-| `php artisan test` | Menjalankan pengujian aplikasi. |
-| `./vendor/bin/pint` | Memformat kode PHP. |
-| `npm run lint` | Memeriksa kualitas kode frontend. |
-| `npm run build` | Membuat build frontend untuk produksi. |
+| `php artisan test`                 | Menjalankan pengujian aplikasi.                           |
+| `./vendor/bin/pint`                | Memformat kode PHP.                                       |
+| `npm run lint`                     | Memeriksa kualitas kode frontend.                         |
+| `npm run build`                    | Membuat build frontend untuk produksi.                    |
 
 **Perhatian:** `migrate:fresh` akan menghapus seluruh tabel beserta datanya. Gunakan hanya pada database pengembangan yang aman.
 
@@ -242,11 +242,11 @@ carely/
 
 Pengembangan Carely dibagi menjadi tiga fase berdasarkan prioritas kebutuhan.
 
-| Fase | Fokus Pengembangan | Prioritas |
-|---|---|---|
-| Fase 1 | Pengelolaan data pasien, nomor rekam medis, pendaftaran loket, antrean, data master, akun petugas, dan pencetakan dokumen. | P1 |
-| Fase 2 | Pendaftaran online, pembatalan dan perubahan jadwal, QR check-in, pemanggilan antrean, notifikasi, laporan, dan audit log. | P2 |
-| Fase 3 | Riwayat kunjungan pasien dan integrasi verifikasi BPJS. | P3 |
+| Fase   | Fokus Pengembangan                                                                                                         | Prioritas |
+| ------ | -------------------------------------------------------------------------------------------------------------------------- | --------- |
+| Fase 1 | Pengelolaan data pasien, nomor rekam medis, pendaftaran loket, antrean, data master, akun petugas, dan pencetakan dokumen. | P1        |
+| Fase 2 | Pendaftaran online, pembatalan dan perubahan jadwal, QR check-in, pemanggilan antrean, notifikasi, laporan, dan audit log. | P2        |
+| Fase 3 | Riwayat kunjungan pasien dan integrasi verifikasi BPJS.                                                                    | P3        |
 
 Implementasi dilakukan secara bertahap, dimulai dari pengujian pada satu atau dua klinik sebelum diperluas ke seluruh klinik rumah sakit.
 
@@ -271,12 +271,12 @@ Carely masih dalam tahap pengembangan. Aplikasi ini belum boleh digunakan untuk 
 
 Untuk memahami proyek secara lebih mendalam, silakan lihat dokumentasi berikut:
 
-| Dokumentasi | Keterangan |
-|---|---|
-| [PRD.md](PRD.md) | Kebutuhan fungsional, nonfungsional, dan aturan bisnis sistem. |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Arsitektur aplikasi, struktur modul, dan rancangan database. |
-| [DESIGN.md](DESIGN.md) | Panduan desain UI/UX, warna, komponen, dan aksesibilitas. |
-| [AGENTS.md](AGENTS.md) | Pedoman pengembangan dan instruksi untuk AI coding agent. |
+| Dokumentasi                        | Keterangan                                                     |
+| ---------------------------------- | -------------------------------------------------------------- |
+| [PRD.md](PRD.md)                   | Kebutuhan fungsional, nonfungsional, dan aturan bisnis sistem. |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Arsitektur aplikasi, struktur modul, dan rancangan database.   |
+| [DESIGN.md](DESIGN.md)             | Panduan desain UI/UX, warna, komponen, dan aksesibilitas.      |
+| [AGENTS.md](AGENTS.md)             | Pedoman pengembangan dan instruksi untuk AI coding agent.      |
 
 ## Kontribusi
 
