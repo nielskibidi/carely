@@ -148,6 +148,7 @@ APP_NAME=Carely
 APP_ENV=local
 APP_DEBUG=true
 APP_URL=http://localhost
+APP_TIMEZONE=Asia/Pontianak
 
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
@@ -192,7 +193,7 @@ Beberapa perintah yang digunakan selama proses pengembangan:
 | `php artisan migrate:fresh --seed` | Menghapus dan membangun ulang database beserta data awal. |
 | `php artisan test`                 | Menjalankan pengujian aplikasi.                           |
 | `./vendor/bin/pint`                | Memformat kode PHP.                                       |
-| `npm run lint`                     | Memeriksa kualitas kode frontend.                         |
+| `npm run check`                    | Memeriksa format dan kualitas kode frontend.              |
 | `npm run build`                    | Membuat build frontend untuk produksi.                    |
 
 **Perhatian:** `migrate:fresh` akan menghapus seluruh tabel beserta datanya. Gunakan hanya pada database pengembangan yang aman.
