@@ -16,6 +16,8 @@ Foundation is in place (Laravel 13 + Inertia v3 + Vue 3 starter kit, Fortify aut
 at the database/model level only, role/permission (Phase 0.2) is installed with the five roles, two
 permissions, and five development accounts, the teal Carely theme (Phase 0.3) is applied in light and
 dark mode, and Phase 0.4 adds role-aware navigation plus post-login redirects with a safe fallback.
+Forbidden (403) responses now render a dedicated Indonesian Inertia page instead of Laravel's default
+error screen.
 
 Still open: English starter-kit copy on auth/settings pages, role-specific destination pages (patient
 home, staff work lists, admin dashboard, reports), Policies, and every HTTP layer for master data (no
@@ -25,7 +27,7 @@ dashboard as their start page.
 CI: the `tests` workflow now provisions an ephemeral MySQL 8.4 service for `php artisan migrate --force`
 (local result not yet confirmed on GitHub).
 
-Test suite: 59 tests / 246 assertions, all passing.
+Test suite: 61 tests / 277 assertions, all passing.
 
 ---
 
@@ -356,6 +358,44 @@ Assumptions recorded instead of guessing:
 - `auth.permissions` is shared for the next phases but is not used for menu visibility yet, because no
   menu-level permission exists in the current two-permission set.
 
+### 2.8 Forbidden (403) page — Indonesian microcopy and Carely layout
+
+The role middleware already returned HTTP 403 for accounts without a recognized role, but the body was
+Laravel's default English error page, and Inertia requests showed it in the error modal. Authorization
+itself was not changed; this task only replaced how a 403 is rendered.
+
+Implementation:
+
+- `app/Providers/AppServiceProvider.php` registers `Inertia::handleExceptionsUsing()`. Only status `403`
+  is handled, and only for non-JSON requests (JSON/API requests, including `X-Inertia` requests, keep
+  their normal protocol response). The handler renders `errors/Forbidden` with shared Inertia data and
+  the original status code, so `/dashboard` still returns 403 to no-role and unknown-role users.
+- `resources/js/pages/errors/Forbidden.vue` is a standalone, mobile-first page using existing Carely
+  tokens (`bg-background`, `bg-card`, `text-muted-foreground`, `bg-primary`, `bg-accent`), the Carely
+  logo mark, one `h1`, and a `min-h-11` primary button. It uses the `DESIGN.md` §10 wording:
+  "Anda tidak punya akses ke halaman ini." with a short explanation and a "Kembali ke beranda" action
+  pointing to the existing `home` route. No role names, patient data, or authorization details are
+  rendered.
+- `resources/js/app.ts` returns no layout for `errors/*` pages, so the page does not depend on the
+  authenticated sidebar/header.
+- `tests/Feature/ForbiddenPageTest.php` covers a no-role account and an account with an unrecognized
+  role: both receive 403, the `errors/Forbidden` component, the Indonesian title/description, and the
+  `home` route as the safe next action.
+
+Verified on 6 December 2026:
+
+```
+php artisan test --compact tests/Feature/ForbiddenPageTest.php \
+  tests/Feature/DashboardTest.php tests/Feature/RoleNavigationTest.php
+                                          -> 19 passed, 134 assertions
+php artisan test --compact                -> 61 passed, 277 assertions
+vendor/bin/pint --dirty --format agent    -> passed
+composer types:check (PHPStan)            -> 0 errors
+npm run check                             -> 66 files formatted, 0 lint issues
+npm run types:check                       -> passed
+npm run build                             -> success (3749 modules, Forbidden chunk emitted)
+```
+
 ---
 
 ## 3. Key Decisions Taken
@@ -433,6 +473,10 @@ Assumptions recorded instead of guessing:
   a warning toast; registration sends them to the public page with an info toast; `/dashboard` returns
   403 through the Spatie role middleware. This keeps the fallback clear without granting unverified
   roles access to the app shell.
+- **Only 403 pages are rendered through Inertia for now.** The exception handler checks the status code
+  and leaves JSON/API responses untouched; other error statuses keep Laravel's default handling until
+  their own screens are specified. The 403 page receives only the microcopy and a safe `home` route, not
+  role names or authorization details, so the screen cannot leak why access was denied.
 - **Only existing destinations appear in the menu.** `DESIGN.md` §6.3 lists future pages; adding links
   to routes that do not exist would cause 404/500 errors. The missing entries are documented as pending
   instead of being faked.
@@ -494,8 +538,9 @@ Assumptions recorded instead of guessing:
 - The `role` middleware now guards `/dashboard`, but there are still no Policies and no `permission`
   middleware alias; those belong to the modules that need them. Settings routes remain `auth`-only by
   design.
-- Accounts without a role, or with a Spatie role outside `RoleName`, get HTTP 403 on `/dashboard` using
-  Laravel's default error page. The Indonesian 403 screen from `DESIGN.md` §10 is still pending.
+- Accounts without a role, or with a Spatie role outside `RoleName`, get HTTP 403 on `/dashboard`; the
+  response now renders the Indonesian Carely 403 page from `DESIGN.md` §10. Other error statuses
+  (404, 500, 503, ...) still use Laravel's default pages and are outside this task's scope.
 - Self-registered accounts are still role-less until F-01/Phase 2 (patient role) or F-18 (staff role
   assignment), so they are routed to the public page with an info toast rather than the dashboard.
 - `patient`, `nurse`, and `management` currently have no permissions at all. That is intentional until the
