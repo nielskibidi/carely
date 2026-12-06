@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\RoleNavigationService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -35,12 +36,19 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+        $navigation = app(RoleNavigationService::class);
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $user,
+                'roles' => $user?->getRoleNames()->all() ?? [],
+                'permissions' => $user?->getAllPermissions()->pluck('name')->all() ?? [],
+                'home' => $navigation->homeUrl($user),
             ],
+            'navigation' => $navigation->menuFor($user),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

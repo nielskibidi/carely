@@ -1,8 +1,12 @@
 <?php
 
+use App\Enums\RoleName;
 use App\Models\User;
+use Database\Seeders\PermissionSeeder;
+use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Fortify\Features;
+use Spatie\Permission\PermissionRegistrar;
 
 test('login screen can be rendered', function () {
     $response = $this->get(route('login'));
@@ -11,7 +15,11 @@ test('login screen can be rendered', function () {
 });
 
 test('users can authenticate using the login screen', function () {
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+    $this->seed([PermissionSeeder::class, RoleSeeder::class]);
+
     $user = User::factory()->create();
+    $user->assignRole(RoleName::Patient->value);
 
     $response = $this->post(route('login.store'), [
         'email' => $user->email,

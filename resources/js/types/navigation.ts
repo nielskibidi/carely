@@ -12,3 +12,9 @@ export type NavItem = {
     icon?: LucideIcon;
     isActive?: boolean;
 };
+
+export type SharedNavItem = {
+    key: string;
+    title: string;
+    href: string;
+};

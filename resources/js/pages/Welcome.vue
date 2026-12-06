@@ -4,11 +4,16 @@ import { CalendarCheck, ClipboardList, Clock3, QrCode } from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import { Button } from '@/components/ui/button';
-import { dashboard, home, login, register } from '@/routes';
+import { home, login, register } from '@/routes';
+import { edit as profileEdit } from '@/routes/profile';
 
 const page = usePage();
 const name = page.props.name;
 const isAuthenticated = computed(() => Boolean(page.props.auth.user));
+const hasAppAccess = computed(() => page.props.navigation.length > 0);
+const authenticatedHref = computed(() =>
+    hasAppAccess.value ? page.props.auth.home : profileEdit(),
+);
 
 const features = [
     {
@@ -55,9 +60,13 @@ const features = [
                 >
                     <template v-if="isAuthenticated">
                         <Button as-child>
-                            <Link :href="dashboard()">
+                            <Link :href="authenticatedHref">
                                 <ClipboardList aria-hidden="true" />
-                                Buka dashboard
+                                {{
+                                    hasAppAccess
+                                        ? 'Buka dashboard'
+                                        : 'Pengaturan akun'
+                                }}
                             </Link>
                         </Button>
                     </template>
@@ -105,10 +114,16 @@ const features = [
                     class="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row"
                 >
                     <Button size="lg" class="w-full sm:w-auto" as-child>
-                        <Link :href="isAuthenticated ? dashboard() : login()">
+                        <Link
+                            :href="
+                                isAuthenticated ? authenticatedHref : login()
+                            "
+                        >
                             {{
                                 isAuthenticated
-                                    ? 'Buka dashboard'
+                                    ? hasAppAccess
+                                        ? 'Buka dashboard'
+                                        : 'Pengaturan akun'
                                     : 'Masuk ke akun'
                             }}
                         </Link>

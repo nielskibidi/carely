@@ -14,17 +14,18 @@ Foundation is in place (Laravel 13 + Inertia v3 + Vue 3 starter kit, Fortify aut
 (application configuration) is done: the app is named **Carely**, runs in **Asia/Pontianak**, and uses
 **MySQL 8** with database `carely`. The master data layer (clinics, doctors, doctor schedules) exists
 at the database/model level only, role/permission (Phase 0.2) is installed with the five roles, two
-permissions, and five development accounts, and the teal Carely theme (Phase 0.3) is applied in light
-and dark mode.
+permissions, and five development accounts, the teal Carely theme (Phase 0.3) is applied in light and
+dark mode, and Phase 0.4 adds role-aware navigation plus post-login redirects with a safe fallback.
 
-Still open: role-based navigation, the English starter-kit copy on auth/settings pages, HTTP middleware
-and Policies that consume the roles, and every HTTP layer for master data (no controllers, routes,
-policies, or Vue pages yet).
+Still open: English starter-kit copy on auth/settings pages, role-specific destination pages (patient
+home, staff work lists, admin dashboard, reports), Policies, and every HTTP layer for master data (no
+controllers, routes, policies, or Vue pages yet). All five known roles currently share the existing
+dashboard as their start page.
 
 CI: the `tests` workflow now provisions an ephemeral MySQL 8.4 service for `php artisan migrate --force`
 (local result not yet confirmed on GitHub).
 
-Test suite: 44 tests / 145 assertions, all passing.
+Test suite: 59 tests / 246 assertions, all passing.
 
 ---
 
@@ -272,6 +273,89 @@ Browser check: screenshots were taken at a 375–430 px viewport for the Welcome
 Appearance pages in both modes. Colours, contrast, and layout matched `DESIGN.md`; the only console
 messages were pre-existing SSR hydration warnings on sidebar pages (see open items).
 
+### 2.7 Phase 0.4 — Role-based navigation and post-login redirect
+
+Reviewed the actual repository state before coding: Spatie has five roles (`patient`, `registrar`,
+`nurse`, `admin`, `management`) and two permissions (`patients.view-full`, `patients.edit-identity`).
+The only authenticated page is `/dashboard`; no patient home, staff work list, admin dashboard, or
+reports page exists yet. The route was guarded by `auth` + `verified` only, and `AppSidebar` /
+`AppHeader` both hard-coded a single Dashboard item.
+
+Server-side mapping (`app/Services/RoleNavigationService.php`):
+
+| Role         | Start page            | Menu shown (only existing destinations)    |
+| ------------ | --------------------- | ------------------------------------------ |
+| `patient`    | `/dashboard`          | Beranda (`/dashboard`), Akun (`/settings/profile`) |
+| `registrar`  | `/dashboard`          | Dashboard (`/dashboard`)                   |
+| `nurse`      | `/dashboard`          | Dashboard (`/dashboard`)                   |
+| `admin`      | `/dashboard`          | Dashboard (`/dashboard`)                   |
+| `management` | `/dashboard`          | Dashboard (`/dashboard`)                   |
+| none/unknown | `/` (public Welcome)  | none                                       |
+
+The service picks one deterministic role when a user somehow holds several (admin → management →
+registrar → nurse → patient) and ignores unrecognized Spatie role names instead of guessing.
+
+Authentication changes:
+
+- `app/Http/Responses/LoginResponse.php` redirects known roles to the role start page (respecting
+  `redirect()->intended()`), and sends accounts without a recognized role to `/` with a warning toast.
+- `app/Http/Responses/RegisterResponse.php` keeps self-registration working: new accounts have no role
+  yet, so they land on `/` with an info toast saying access still has to be granted. This prevents a
+  freshly registered account from hitting a forbidden dashboard.
+- Both responses are bound over Fortify's defaults in `FortifyServiceProvider`. Fortify's login,
+  2FA, password reset, and registration pipelines are otherwise unchanged.
+
+Server-side authorization:
+
+- Registered Spatie's `role` middleware alias in `bootstrap/app.php`.
+- `/dashboard` now requires `auth`, `verified`, and one of the five `RoleName` enum values. Hiding a
+  menu item is not the only control: users with no role or an unknown role receive HTTP 403 there.
+- Settings routes keep their existing `auth` / `verified` rules; nothing unrelated was changed.
+
+Shared Inertia data and UI:
+
+- `HandleInertiaRequests` now shares `auth.roles`, `auth.permissions`, `auth.home`, and a server-built
+  `navigation` array. The server remains the source of truth for menu visibility.
+- `resources/js/composables/useRoleNavigation.ts` adds icons to the shared items.
+- `AppSidebar.vue` and `AppHeader.vue` use that composable instead of a hard-coded Dashboard item, and
+  their logo links to `auth.home`.
+- `Welcome.vue` keeps its Phase 0.3 design. The signed-in call-to-action now points to the role start
+  page, or to account settings when the account has no recognized role.
+
+Tests (`tests/Feature/RoleNavigationTest.php`, updated `DashboardTest`, `AuthenticationTest`,
+`RegistrationTest`):
+
+- each known role is redirected to the dashboard after login;
+- no-role and unknown-role accounts go to `/` with a warning;
+- menu items and `auth.roles` match the patient, registrar, nurse, admin, and management mappings;
+- accounts without a recognized role receive no menu items;
+- guests are redirected to login and no-role/unknown-role users are forbidden from `/dashboard`;
+- registration still authenticates the user and redirects safely to `/`.
+
+Verified on 6 December 2026:
+
+```
+php artisan test (targeted)              -> 25 passed, 121 assertions
+php artisan test                         -> 59 passed, 246 assertions
+vendor/bin/pint --dirty --format agent   -> passed
+composer types:check (PHPStan)           -> 0 errors
+npm run check                            -> 65 files formatted, 0 lint issues
+npm run types:check                      -> passed
+npm run build                            -> success (3747 modules)
+```
+
+Assumptions recorded instead of guessing:
+
+- All known roles use `/dashboard` because no role-specific start page exists yet. When the patient
+  home (Phase 2) and staff/admin pages are built, only `RoleNavigationService` needs updating.
+- The patient menu label "Beranda" points at `/dashboard` temporarily; "Akun" reuses the existing
+  `/settings/profile`. Items from `DESIGN.md` §6.3 (Daftar Berobat, Riwayat, Pasien, Pendaftaran,
+  Antrean Hari Ini, Poli, Dokter, Jadwal & Kuota, Pengguna, Laporan) are omitted until their routes exist.
+- Self-registration still creates an account without a role. Assigning the `patient` role belongs to the
+  F-01/Phase 2 work, and staff roles to F-18 user management.
+- `auth.permissions` is shared for the next phases but is not used for menu visibility yet, because no
+  menu-level permission exists in the current two-permission set.
+
 ---
 
 ## 3. Key Decisions Taken
@@ -320,9 +404,9 @@ messages were pre-existing SSR hydration warnings on sidebar pages (see open ite
 - **Development credentials are explicit and fake.** All sample accounts use the password `password` and
   `@carely.test` addresses. They are development-only, documented in `PROGRESS.md`, and the production
   database should be seeded with real accounts created by an administrator.
-- **No authorization layer yet.** Phase 0.2 only installs roles, permissions, and the `HasRoles` trait;
-  middleware aliases, Policies, and route protection are intentionally deferred so they can be built
-  together with the pages they guard.
+- **Authorization is introduced only where a page exists.** Phase 0.4 registers the `role` alias and
+  guards the single existing authenticated page (`/dashboard`). The `permission` alias and Policies are
+  still deferred to the modules they will protect, instead of being written against no routes.
 - **The palette lives in theme variables, not in components.** Every colour is an OKLCH token in
   `resources/css/app.css`; layouts and pages only use `bg-primary`, `text-muted-foreground`, `text-success`,
   and similar theme classes. This keeps light/dark switching and future rebrands in one file.
@@ -339,6 +423,22 @@ messages were pre-existing SSR hydration warnings on sidebar pages (see open ite
   login/register/dashboard routes and adds no new feature.
 - **Base radius stays `0.625rem`.** This gives 8 px inputs/buttons (`--radius-md`) and keeps cards on the
   starter kit's 12 px `rounded-xl`, matching `DESIGN.md` section 5.
+- **Role navigation is server-authoritative.** `RoleNavigationService` builds the menu and start page,
+  and Inertia shares the result. The Vue layer only attaches icons, so hiding a link cannot diverge from
+  the server mapping.
+- **Start pages stay conservative until pages exist.** Every known role maps to `/dashboard` for now,
+  because inventing `/patient/home`, `/staff/...`, or report routes before their features would create
+  dead links. The mapping is explicit per role so later phases change one class, not every layout.
+- **No-role and unknown-role accounts fail safe and visibly.** Login sends them to the public page with
+  a warning toast; registration sends them to the public page with an info toast; `/dashboard` returns
+  403 through the Spatie role middleware. This keeps the fallback clear without granting unverified
+  roles access to the app shell.
+- **Only existing destinations appear in the menu.** `DESIGN.md` §6.3 lists future pages; adding links
+  to routes that do not exist would cause 404/500 errors. The missing entries are documented as pending
+  instead of being faked.
+- **Registration remains unchanged in behavior except its redirect.** Self-registered users still have
+  no role, because assigning `patient` belongs to F-01/Phase 2. The custom register response only stops
+  them from being sent to a dashboard they cannot open.
 
 ---
 
@@ -346,16 +446,16 @@ messages were pre-existing SSR hydration warnings on sidebar pages (see open ite
 
 1. **Confirm CI on GitHub** — push the workflow change and verify the `tests` workflow passes with the
    MySQL service before treating CI as fixed.
-2. **Phase 0.4 — Role navigation**: replace the leftover Dashboard-only menu with the menu per role from
-   `DESIGN.md` section 6.3, and redirect each role to its start page after login.
-3. **Seed sample master data (F-17)** — clinics, doctors, and weekly schedules with quotas, fake data only.
-4. **Master data CRUD for admin (F-17)** — thin controllers + FormRequests + Policies + Vue pages for
+2. **Seed sample master data (F-17)** — clinics, doctors, and weekly schedules with quotas, fake data only.
+3. **Master data CRUD for admin (F-17)** — thin controllers + FormRequests + Policies + Vue pages for
    clinics, doctors, schedules, and quotas; server-side pagination; Indonesian validation messages.
-5. **Patients module (F-02, F-03, F-04, F-11)** — patients migration/model/factory, medical record number
+4. **Patients module (F-02, F-03, F-04, F-11)** — patients migration/model/factory, medical record number
    service, NIK duplicate check, patient search.
-6. **Authorization wiring** — register Spatie's middleware aliases (`role`, `permission`) in
-   `bootstrap/app.php`, add the first Policy (patients), and cover route protection with tests when the
-   first guarded module exists.
+5. **Role-specific start pages** — as each area is built, extend `RoleNavigationService` to send patient,
+   counter, clinic, admin, and management users to their real home and menu entries.
+6. **Authorization wiring** — register the remaining Spatie middleware alias (`permission`), add the first
+   Policy (patients), and cover route protection with tests when the first guarded module exists. The
+   `role` alias and dashboard guard are already in place.
 
 ---
 
@@ -370,8 +470,11 @@ messages were pre-existing SSR hydration warnings on sidebar pages (see open ite
   server but a mobile `Sheet` on the client, and the `lucide` sidebar-trigger icon differs by state).
   This is not caused by the theme work; fixing it needs an SSR/client viewport decision when SSR is
   reviewed.
-- Both `AppHeader` and `AppSidebar` still show only a "Dashboard" menu item; role-based navigation is
-  Phase 0.4.
+- Role-specific start pages do not exist yet, so all five known roles land on `/dashboard`. The patient
+  "Beranda" item points there temporarily until the Phase 2 patient home is built.
+- Menu entries listed in `DESIGN.md` §6.3 but not built yet are intentionally absent (Daftar Berobat,
+  Riwayat, Pasien, Pendaftaran, Check-in, Cetak, Antrean Hari Ini, Poli, Dokter, Jadwal & Kuota,
+  Pengguna, Laporan). They should be added together with their routes and server-side authorization.
 - Local MySQL was started manually for verification because the Laragon MySQL service was not running;
   it should normally be started from Laragon before `composer run dev`.
 - `composer update --lock` runs Boost's `boost:update` script, which rewrote `AGENTS.md` during this task.
@@ -388,8 +491,13 @@ messages were pre-existing SSR hydration warnings on sidebar pages (see open ite
   deliberate change.
 - The five development accounts share the password `password`. They exist only for local testing and must
   not be created in production; there is no admin screen to manage them yet.
-- Roles and permissions are seeded but not enforced anywhere: no middleware alias, Policy, or route guard
-  uses them yet, so a logged-in user still reaches `dashboard` regardless of role.
+- The `role` middleware now guards `/dashboard`, but there are still no Policies and no `permission`
+  middleware alias; those belong to the modules that need them. Settings routes remain `auth`-only by
+  design.
+- Accounts without a role, or with a Spatie role outside `RoleName`, get HTTP 403 on `/dashboard` using
+  Laravel's default error page. The Indonesian 403 screen from `DESIGN.md` §10 is still pending.
+- Self-registered accounts are still role-less until F-01/Phase 2 (patient role) or F-18 (staff role
+  assignment), so they are routed to the public page with an info toast rather than the dashboard.
 - `patient`, `nurse`, and `management` currently have no permissions at all. That is intentional until the
   related PRD features (own-data access, queue handling, reports) are built.
 - `composer require spatie/laravel-permission` also ran Boost's `boost:update` script, which rewrote
