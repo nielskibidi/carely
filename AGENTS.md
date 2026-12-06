@@ -5,12 +5,12 @@ Read this whole file before you write any code. The full requirements are in `PR
 
 ## Document Map
 
-| File | What it holds | Read it when |
-|---|---|---|
-| `PRD.md` | What to build and why (requirements, F-01 to F-22) | Before any new feature |
-| `ARCHITECTURE.md` | How it is built (layers, data model, flows, concurrency, routes) | Before backend work, database work, or a new module |
-| `DESIGN.md` | How it looks (colors, type, components, page patterns, accessibility) | Before any screen or UI work |
-| `AGENTS.md` | How you must work (rules, commands, checklists) | Always |
+| File              | What it holds                                                         | Read it when                                        |
+| ----------------- | --------------------------------------------------------------------- | --------------------------------------------------- |
+| `PRD.md`          | What to build and why (requirements, F-01 to F-22)                    | Before any new feature                              |
+| `ARCHITECTURE.md` | How it is built (layers, data model, flows, concurrency, routes)      | Before backend work, database work, or a new module |
+| `DESIGN.md`       | How it looks (colors, type, components, page patterns, accessibility) | Before any screen or UI work                        |
+| `AGENTS.md`       | How you must work (rules, commands, checklists)                       | Always                                              |
 
 If files disagree: `PRD.md` wins on requirements, `ARCHITECTURE.md` wins on technical structure, `DESIGN.md` wins on UI. If you find a conflict, stop and tell me.
 
@@ -19,7 +19,7 @@ If files disagree: `PRD.md` wins on requirements, `ARCHITECTURE.md` wins on tech
 ## 1. About the Project
 
 **Carely** is a system that registers hospital patients, either online (website) or in person at the counter.
-Tagline: *"Daftar berobat jadi lebih mudah."*
+Tagline: _"Daftar berobat jadi lebih mudah."_
 
 Main functions:
 
@@ -56,20 +56,20 @@ Language rules:
 
 ## 3. Tech Stack
 
-| Part | Choice |
-|---|---|
-| Backend | PHP 8.2+ with Laravel (version 13) |
-| Starter kit | **Laravel Vue Starter Kit** (Inertia.js + Vue 3 + TypeScript + Tailwind CSS + shadcn-vue) |
-| Frontend | Vue 3 (`<script setup lang="ts">`) + Inertia.js |
-| Database | MySQL 8 (or MariaDB) |
-| Authentication | Built into the starter kit (login, register, password reset, email verification) |
-| Permissions | Spatie Laravel Permission (roles: patient, registrar, nurse, admin, management) |
-| UI components | shadcn-vue (already in the starter kit) + `lucide-vue-next` icons |
-| Tests | Pest (from the starter kit) |
-| Code format | Laravel Pint (PHP), ESLint + Prettier (Vue/TS) |
-| Local environment | Laragon + VS Code |
-| QR code | A PHP QR code library (for example `simplesoftwareio/simple-qrcode`) |
-| Report export | `maatwebsite/excel` (Excel) and `barryvdh/laravel-dompdf` (PDF) |
+| Part              | Choice                                                                                    |
+| ----------------- | ----------------------------------------------------------------------------------------- |
+| Backend           | PHP 8.2+ with Laravel (version 13)                                                        |
+| Starter kit       | **Laravel Vue Starter Kit** (Inertia.js + Vue 3 + TypeScript + Tailwind CSS + shadcn-vue) |
+| Frontend          | Vue 3 (`<script setup lang="ts">`) + Inertia.js                                           |
+| Database          | MySQL 8 (or MariaDB)                                                                      |
+| Authentication    | Built into the starter kit (login, register, password reset, email verification)          |
+| Permissions       | Spatie Laravel Permission (roles: patient, registrar, nurse, admin, management)           |
+| UI components     | shadcn-vue (already in the starter kit) + `lucide-vue-next` icons                         |
+| Tests             | Pest (from the starter kit)                                                               |
+| Code format       | Laravel Pint (PHP), ESLint + Prettier (Vue/TS)                                            |
+| Local environment | Laragon + VS Code                                                                         |
+| QR code           | A PHP QR code library (for example `simplesoftwareio/simple-qrcode`)                      |
+| Report export     | `maatwebsite/excel` (Excel) and `barryvdh/laravel-dompdf` (PDF)                           |
 
 Rule for libraries: use the ones in the table and the ones already in the starter kit. If you need a new library, ask first and explain why.
 
@@ -206,13 +206,13 @@ Show them on screen with Indonesian labels: Umum, BPJS, Asuransi.
 
 ## 9. Access Control (Roles)
 
-| Role | Allowed |
-|---|---|
-| `patient` | Create account, register for treatment, view/cancel own registrations, view own history |
-| `registrar` (counter staff) | Search and edit patient data, register walk-in patients, print receipts and cards |
-| `nurse` (clinic staff) | View today's patients per clinic, call the queue, change status |
-| `admin` | Manage clinics, doctors, schedules, quotas, staff accounts |
-| `management` | View reports only |
+| Role                        | Allowed                                                                                 |
+| --------------------------- | --------------------------------------------------------------------------------------- |
+| `patient`                   | Create account, register for treatment, view/cancel own registrations, view own history |
+| `registrar` (counter staff) | Search and edit patient data, register walk-in patients, print receipts and cards       |
+| `nurse` (clinic staff)      | View today's patients per clinic, call the queue, change status                         |
+| `admin`                     | Manage clinics, doctors, schedules, quotas, staff accounts                              |
+| `management`                | View reports only                                                                       |
 
 Rules:
 
@@ -324,6 +324,7 @@ Check items off when done. Do one item per session.
 After completing any task that modifies project files, code, configuration, database structure, or project functionality, you MUST update `PROGRESS.md` in the project root.
 
 ### Rules
+
 1. Update `PROGRESS.md` immediately after completing the task and before providing the final response.
 2. Record the completed work, including relevant features, fixes, or changes.
 3. Update the status of related tasks when their implementation status changes.
@@ -334,6 +335,7 @@ After completing any task that modifies project files, code, configuration, data
 8. Keep the document concise, accurate, and consistent with the actual project state.
 
 ### Important
+
 Updating `PROGRESS.md` is a mandatory part of task completion, not an optional documentation step.
 
 ---
@@ -439,10 +441,10 @@ test(queue): cover simultaneous queue number generation
 
 ## 19. Skills
 
-| Skill | Use when |
-|---|---|
-| `modern-web-guidance` | Building web UI, CSS, or client-side JS. Prefer shadcn-vue components over native alternatives. |
-| `antislop` (+ `ui`, `human`, `layoutmobile`, `code`) | Reviewing screens, accessibility, mobile layout, and code comments |
+| Skill                                                | Use when                                                                                        |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `modern-web-guidance`                                | Building web UI, CSS, or client-side JS. Prefer shadcn-vue components over native alternatives. |
+| `antislop` (+ `ui`, `human`, `layoutmobile`, `code`) | Reviewing screens, accessibility, mobile layout, and code comments                              |
 
 Priority: `PRD.md` > `ARCHITECTURE.md` > `DESIGN.md` > `AGENTS.md` > skills.
 If a skill conflicts with any of these files, follow the file and tell me. Skills never override
@@ -474,6 +476,7 @@ generated by Boost. Do not edit it. If it conflicts with the rules above, the ru
 This application is a Laravel application running on PHP 8.3. Always use the APIs that match the installed major version of each package — do not assume a version.
 
 Before relying on a package's API, confirm its installed version:
+
 - PHP packages: run `composer show --direct` to list direct dependencies with versions, or `composer show <vendor/package>` for a single package.
 - JS packages: check `package.json` for the installed versions.
 
@@ -544,7 +547,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 - Execute PHP in app context for debugging and testing code. Do not create models without user approval, prefer tests with factories instead. Prefer existing Artisan commands over custom tinker code.
 - Always use single quotes to prevent shell expansion: `php artisan tinker --execute 'Your::code();'`
-  - Double quotes for PHP strings inside: `php artisan tinker --execute 'User::where("active", true)->count();'`
+    - Double quotes for PHP strings inside: `php artisan tinker --execute 'User::where("active", true)->count();'`
 
 === php rules ===
 
@@ -655,6 +658,7 @@ Use Wayfinder to generate TypeScript functions for Laravel routes. Import from `
 # Inertia + Vue
 
 Vue components must have a single root element.
+
 - IMPORTANT: Activate `inertia-vue-development` when working with Inertia Vue client-side patterns.
 
 </laravel-boost-guidelines>

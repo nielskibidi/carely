@@ -31,10 +31,10 @@ Test suite: 37 tests / 125 assertions, all passing.
 
 Migrations (explicit ordered timestamps so the foreign keys resolve):
 
-| Migration | Table | Columns |
-|---|---|---|
-| `2026_12_06_000001_create_clinics_table` | `clinics` | `code` (unique), `name`, `is_active`, timestamps, `deleted_at` |
-| `2026_12_06_000002_create_doctors_table` | `doctors` | `code` (unique), `name`, `specialty`, `clinic_id` (FK → clinics), `is_active`, timestamps, `deleted_at` |
+| Migration                                         | Table              | Columns                                                                                                                                                                      |
+| ------------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `2026_12_06_000001_create_clinics_table`          | `clinics`          | `code` (unique), `name`, `is_active`, timestamps, `deleted_at`                                                                                                               |
+| `2026_12_06_000002_create_doctors_table`          | `doctors`          | `code` (unique), `name`, `specialty`, `clinic_id` (FK → clinics), `is_active`, timestamps, `deleted_at`                                                                      |
 | `2026_12_06_000003_create_doctor_schedules_table` | `doctor_schedules` | `doctor_id` (FK → doctors), `day_of_week` (tinyint 1–7), `start_time`, `end_time` (time), `quota`, `slot_minutes`, timestamps, unique `(doctor_id, day_of_week, start_time)` |
 
 Models (`app/Models/`):
@@ -90,11 +90,11 @@ npm run build        -> success
 ## 4. Next Tasks (in order)
 
 1. **Finish Phase 0 setup**
-   - `.env`: `APP_NAME=Carely`; set app timezone to `Asia/Pontianak` (`config/app.php` currently `UTC`).
-   - Install Spatie Laravel Permission, create roles (`patient`, `registrar`, `nurse`, `admin`,
-     `management`) and one sample account per role.
-   - Apply the teal theme in `resources/css/app.css` (still the default grayscale tokens).
-   - Replace starter kit branding with Carely; build role-based navigation.
+    - `.env`: `APP_NAME=Carely`; set app timezone to `Asia/Pontianak` (`config/app.php` currently `UTC`).
+    - Install Spatie Laravel Permission, create roles (`patient`, `registrar`, `nurse`, `admin`,
+      `management`) and one sample account per role.
+    - Apply the teal theme in `resources/css/app.css` (still the default grayscale tokens).
+    - Replace starter kit branding with Carely; build role-based navigation.
 2. **Seed sample master data (F-17)** — clinics, doctors, and weekly schedules with quotas, fake data only.
 3. **Master data CRUD for admin (F-17)** — thin controllers + FormRequests + Policies + Vue pages for
    clinics, doctors, schedules, and quotas; server-side pagination; Indonesian validation messages.
