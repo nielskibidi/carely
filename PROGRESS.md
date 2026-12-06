@@ -18,6 +18,9 @@ at the database/model level only.
 Still open: roles/permissions, teal theme, role-based navigation, the Laravel starter Welcome page,
 and every HTTP layer for master data (no controllers, routes, policies, or Vue pages yet).
 
+CI: the `tests` workflow now provisions an ephemeral MySQL 8.4 service for `php artisan migrate --force`
+(local result not yet confirmed on GitHub).
+
 Test suite: 37 tests / 125 assertions, all passing.
 
 ---
@@ -77,6 +80,38 @@ Tests (`tests/Feature/MasterDataModelTest.php`):
 - **MySQL**: database `carely` created (utf8mb4 / utf8mb4_unicode_ci) and all migrations applied.
   The previous SQLite file (`database/database.sqlite`) was left untouched, not deleted.
 
+### 2.4 CI workflow — MySQL service for GitHub Actions
+
+`.github/workflows/tests.yml` ran `composer setup`, whose `php artisan migrate --force` read the MySQL
+settings from `.env.example` while no database was listening in CI, producing
+`SQLSTATE[HY000] [2002] Connection refused`.
+
+Fix, without removing any existing CI stage:
+
+- Added an ephemeral **MySQL 8.4** service container with `MYSQL_DATABASE=carely`, throwaway
+  `carely`/`carely` credentials, root password `root`, host port `3306:3306`, and a `mysqladmin ping`
+  health check (10 s interval, 5 s timeout, 10 retries, 20 s start period).
+- Added `extensions: pdo_mysql, mysqli` to `shivammathur/setup-php`, because the runner previously only
+  needed SQLite and the MySQL driver was not guaranteed.
+- Added a "Wait for MySQL" step that retries a PDO connection up to 30 times before migrations run.
+- Passed `DB_CONNECTION=mysql`, `DB_HOST=127.0.0.1`, `DB_PORT=3306`, `DB_DATABASE=carely`,
+  `DB_USERNAME=carely`, `DB_PASSWORD=carely` to the "Setup Application" step only, so
+  `php artisan migrate --force` uses the service. PHPUnit keeps its isolated in-memory database from
+  `phpunit.xml`; no application, database, or test requirements were changed.
+- Existing stages are untouched: checkout, PHP/Node setup, `composer setup`, `composer ci:check`.
+
+Verified on 6 December 2026:
+
+```
+YAML parse (symfony/yaml)           -> valid; mysql:8.4 service, 6 steps
+same carely/carely credentials
+against local MySQL 8.4.3           -> php artisan migrate:status: 7 migrations "Ran"
+php artisan test                    -> 37 passed, 125 assertions
+```
+
+Not yet verified: the workflow has not been executed on GitHub Actions from this machine, so the green
+run still has to be confirmed on the repository after pushing.
+
 Verified on 6 December 2026 (MySQL 8.4.3 running via Laragon):
 
 ```
@@ -121,22 +156,29 @@ npm run build                         -> success
   translation set; switching the locale before that would show raw translation keys.
 - **Remaining Laravel branding is deferred, not ignored.** The Welcome page is a full starter-kit
   marketing page and is a UI task, not configuration; it is listed under open work.
+- **CI runs migrations on MySQL but keeps SQLite for PHPUnit.** The MySQL service makes
+  `php artisan migrate --force` realistic, while the existing in-memory test database stays untouched;
+  this avoids silently changing how tests are isolated. Database variables are scoped to the setup step
+  because GitHub job-level variables would override `phpunit.xml` (PHPUnit does not force-overwrite
+  existing environment variables).
 
 ---
 
 ## 4. Next Tasks (in order)
 
-1. **Phase 0.2 — Roles and permissions**: install Spatie Laravel Permission, create roles (`patient`,
+1. **Confirm CI on GitHub** — push the workflow change and verify the `tests` workflow passes with the
+   MySQL service before treating CI as fixed.
+2. **Phase 0.2 — Roles and permissions**: install Spatie Laravel Permission, create roles (`patient`,
    `registrar`, `nurse`, `admin`, `management`), permissions such as `patients.view-full` and
    `patients.edit-identity`, and one sample account per role (fake data only).
-2. **Phase 0.3 — Teal theme**: apply the `DESIGN.md` palette to `resources/css/app.css` (light, dark,
+3. **Phase 0.3 — Teal theme**: apply the `DESIGN.md` palette to `resources/css/app.css` (light, dark,
    success/warning/info) and set the Carely name/logo in the layouts.
-3. **Phase 0.4 — Role navigation**: replace the leftover Dashboard-only menu with the menu per role from
+4. **Phase 0.4 — Role navigation**: replace the leftover Dashboard-only menu with the menu per role from
    `DESIGN.md` section 6.3, and redirect each role to its start page after login.
-4. **Seed sample master data (F-17)** — clinics, doctors, and weekly schedules with quotas, fake data only.
-5. **Master data CRUD for admin (F-17)** — thin controllers + FormRequests + Policies + Vue pages for
+5. **Seed sample master data (F-17)** — clinics, doctors, and weekly schedules with quotas, fake data only.
+6. **Master data CRUD for admin (F-17)** — thin controllers + FormRequests + Policies + Vue pages for
    clinics, doctors, schedules, and quotas; server-side pagination; Indonesian validation messages.
-6. **Patients module (F-02, F-03, F-04, F-11)** — patients migration/model/factory, medical record number
+7. **Patients module (F-02, F-03, F-04, F-11)** — patients migration/model/factory, medical record number
    service, NIK duplicate check, patient search.
 
 ---
@@ -158,3 +200,9 @@ npm run build                         -> success
   the browser — only through the database, models, and tests.
 - No seeder exists for clinics, doctors, or schedules, so a fresh database has empty master data.
 - The `npm run lint` mismatch is resolved: `AGENTS.md` and `README.md` now reference `npm run check`.
+- The GitHub Actions workflow has not been run on GitHub since the MySQL service was added; CI is only
+  locally validated (YAML parse plus the same credentials against local MySQL 8.4.3). Confirm the green
+  run on the repository before treating CI as fixed.
+- PHPUnit still uses the isolated in-memory SQLite database defined in `phpunit.xml`; only the
+  application migration step in CI runs on MySQL. Switching the test suite to MySQL would be a separate,
+  deliberate change.

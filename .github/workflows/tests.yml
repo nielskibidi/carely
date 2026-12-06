@@ -13,6 +13,26 @@ jobs:
   ci:
     runs-on: ubuntu-latest
 
+    # Ephemeral MySQL so the application migrations run against the same
+    # database engine used in development and production.
+    services:
+      mysql:
+        image: mysql:8.4
+        ports:
+          - 3306:3306
+        env:
+          MYSQL_DATABASE: carely
+          # Throwaway credentials for the ephemeral CI container only.
+          MYSQL_USER: carely
+          MYSQL_PASSWORD: carely
+          MYSQL_ROOT_PASSWORD: root
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+          --health-start-period=20s
+
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -24,6 +44,7 @@ jobs:
         with:
           php-version: '8.3'
           tools: composer:v2
+          extensions: pdo_mysql, mysqli
           coverage: none
 
       - name: Setup Node
@@ -31,7 +52,38 @@ jobs:
         with:
           node-version: '22'
 
+      # The service health check usually covers this, but the explicit probe
+      # makes the migration safe even if the container starts slowly.
+      - name: Wait for MySQL
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: carely
+          DB_USERNAME: carely
+          DB_PASSWORD: carely
+        run: |
+          for attempt in {1..30}; do
+            if php -r 'new PDO("mysql:host=" . getenv("DB_HOST") . ";port=" . getenv("DB_PORT") . ";dbname=" . getenv("DB_DATABASE"), getenv("DB_USERNAME"), getenv("DB_PASSWORD"));' 2>/dev/null; then
+              echo "MySQL is ready"
+              exit 0
+            fi
+            echo "Waiting for MySQL (attempt $attempt/30)..."
+            sleep 2
+          done
+          echo "MySQL did not become ready in time" >&2
+          exit 1
+
+      # Only the application setup (which runs `php artisan migrate --force`)
+      # is pointed at the MySQL service. PHPUnit keeps its isolated in-memory
+      # database from phpunit.xml, so it never touches the service database.
       - name: Setup Application
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: carely
+          DB_USERNAME: carely
+          DB_PASSWORD: carely
         run: composer setup
 
       - name: Run CI Checks
