@@ -13,17 +13,18 @@ A task is only listed as done after it was implemented and its checks passed.
 Foundation is in place (Laravel 13 + Inertia v3 + Vue 3 starter kit, Fortify auth) and Phase 0.1
 (application configuration) is done: the app is named **Carely**, runs in **Asia/Pontianak**, and uses
 **MySQL 8** with database `carely`. The master data layer (clinics, doctors, doctor schedules) exists
-at the database/model level only, and role/permission (Phase 0.2) is now installed with the five roles,
-two permissions, and five development accounts.
+at the database/model level only, role/permission (Phase 0.2) is installed with the five roles, two
+permissions, and five development accounts, and the teal Carely theme (Phase 0.3) is applied in light
+and dark mode.
 
-Still open: teal theme, role-based navigation, the Laravel starter Welcome page, HTTP middleware and
-Policies that consume the roles, and every HTTP layer for master data (no controllers, routes, policies,
-or Vue pages yet).
+Still open: role-based navigation, the English starter-kit copy on auth/settings pages, HTTP middleware
+and Policies that consume the roles, and every HTTP layer for master data (no controllers, routes,
+policies, or Vue pages yet).
 
 CI: the `tests` workflow now provisions an ephemeral MySQL 8.4 service for `php artisan migrate --force`
 (local result not yet confirmed on GitHub).
 
-Test suite: 37 tests / 125 assertions, all passing.
+Test suite: 44 tests / 145 assertions, all passing.
 
 ---
 
@@ -209,6 +210,68 @@ npm run types:check                       -> passed
 npm run build                             -> success
 ```
 
+### 2.6 Phase 0.3 — Teal theme and Carely branding
+
+Applied the `DESIGN.md` palette through the starter kit's existing CSS variables, so components keep using
+theme classes and no page hard-codes a colour.
+
+**Theme tokens** (`resources/css/app.css`):
+
+- Light mode: `--primary` deep teal `#0F766E`, `--primary-foreground` white, `--ring` teal-500 `#14B8A6`,
+  `--background` slate-50 `#F8FAFC`, `--foreground` slate-900 `#0F172A`, `--muted-foreground` slate-600
+  `#475569`, `--border` / `--input` slate-200 `#E2E8F0`, `--accent` teal-50 `#F0FDFA` with teal-800 text,
+  `--destructive` red-600 `#DC2626`.
+- Dark mode: `--background` `#0B1220`, `--card` / `--popover` `#111827`, `--border` `#1F2937`,
+  `--foreground` `#F1F5F9`, `--muted-foreground` `#94A3B8`, `--primary` teal-400 `#2DD4BF` with
+  `--primary-foreground` `#042F2E`, `--accent` teal-900 `#134E4A` with teal-100 text, `--ring` teal-400.
+- Added custom status tokens and registered them with Tailwind: `--success`, `--warning`, `--info` (plus
+  foregrounds), used by `text-success` / `text-destructive` instead of raw palette classes.
+- Sidebar tokens follow the same palette (`--sidebar` white / `#111827`, teal active states).
+- Chart tokens use teal, blue, amber, green, and teal-400.
+- Hex values were converted to OKLCH, matching the starter kit's existing variable format.
+
+**Branding and layout:**
+
+- `resources/views/app.blade.php` — pre-paint background colours now match the Carely light/dark background.
+- `resources/js/app.ts` — Inertia progress bar uses the Carely deep teal.
+- `resources/js/components/AppLogo.vue` — mark uses `bg-sidebar-primary` / `text-sidebar-primary-foreground`
+  instead of hard-coded white/black.
+- `resources/js/components/AppHeader.vue` — active item, underline, avatar fallback, and breadcrumb colours
+  use theme tokens; mobile sheet says "Menu navigasi"; logo mark is teal.
+- `resources/js/components/NavMain.vue` — group label changed from "Platform" to "Menu".
+- `resources/js/components/NavFooter.vue` — theme text colours instead of neutral palette.
+- `resources/js/components/AppearanceTabs.vue` — theme tokens, Indonesian labels (Terang / Gelap / Sistem),
+  `aria-pressed`, and labelled button group.
+- `resources/js/components/PlaceholderPattern.vue`, `TextLink.vue`, `pages/auth/TwoFactorChallenge.vue` —
+  decorative lines use `border` instead of neutral grays.
+- `resources/js/components/InputError.vue` — `text-destructive` plus `role="alert"`.
+- `resources/js/components/DeleteUser.vue`, `TwoFactorSetupModal.vue`, `pages/auth/Login.vue`,
+  `pages/auth/ForgotPassword.vue` — status colours use `success` / `destructive` tokens.
+- Auth layouts (`AuthSimpleLayout.vue`, `AuthCardLayout.vue`, `AuthSplitLayout.vue`) — Carely mark and
+  wordmark in teal; split layout uses `bg-primary` with `text-primary-foreground` and the tagline.
+- `resources/js/pages/Welcome.vue` — replaced the Laravel starter marketing page with a simple Carely
+  landing page (hero, tagline, three benefit cards, login/register/dashboard links). Indonesian copy,
+  responsive, light/dark, no dashboard or role navigation.
+
+**Not changed in this phase:** database, roles, permissions, authentication, routes, and the existing
+Dashboard page. The `Dashboard` menu item in `AppSidebar.vue` / `AppHeader.vue` stays until Phase 0.4.
+
+Verified on 6 December 2026:
+
+```
+npm run check                             -> 64 files formatted, 0 lint issues
+npm run types:check                       -> passed
+npm run build                             -> success (3746 modules)
+vendor/bin/pint --dirty                   -> passed
+php artisan test                          -> 44 passed, 145 assertions
+Browser (carely.test)                     -> Welcome, Login, Dashboard, Appearance render in light
+                                             and dark mode; no console errors on Welcome/Login
+```
+
+Browser check: screenshots were taken at a 375–430 px viewport for the Welcome, Login, Dashboard, and
+Appearance pages in both modes. Colours, contrast, and layout matched `DESIGN.md`; the only console
+messages were pre-existing SSR hydration warnings on sidebar pages (see open items).
+
 ---
 
 ## 3. Key Decisions Taken
@@ -260,6 +323,22 @@ npm run build                             -> success
 - **No authorization layer yet.** Phase 0.2 only installs roles, permissions, and the `HasRoles` trait;
   middleware aliases, Policies, and route protection are intentionally deferred so they can be built
   together with the pages they guard.
+- **The palette lives in theme variables, not in components.** Every colour is an OKLCH token in
+  `resources/css/app.css`; layouts and pages only use `bg-primary`, `text-muted-foreground`, `text-success`,
+  and similar theme classes. This keeps light/dark switching and future rebrands in one file.
+- **shadcn `--secondary` stays a neutral surface; the DESIGN "Secondary blue" becomes `--info`.** Buttons
+  marked "Secondary" in `DESIGN.md` are white with a border, so mapping the blue to shadcn's secondary
+  background would have produced blue buttons. Blue `#2563EB` is exposed as `--info` for info states and
+  secondary links instead.
+- **Dark-mode status colours are lightened.** `DESIGN.md` fixes only the light success/warning values, so
+  dark mode uses the 400-level variants (green, amber, blue) with dark foregrounds to keep text readable
+  on `#0B1220`. `--destructive` becomes red-400 with a dark foreground in dark mode, and the destructive
+  button reads `text-destructive-foreground` instead of hard-coded white.
+- **The Laravel Welcome page was replaced, not hidden.** It was the last user-facing Laravel marketing
+  surface, so Phase 0.3 replaced it with a small Carely landing page. It still links to the existing
+  login/register/dashboard routes and adds no new feature.
+- **Base radius stays `0.625rem`.** This gives 8 px inputs/buttons (`--radius-md`) and keeps cards on the
+  starter kit's 12 px `rounded-xl`, matching `DESIGN.md` section 5.
 
 ---
 
@@ -267,16 +346,14 @@ npm run build                             -> success
 
 1. **Confirm CI on GitHub** — push the workflow change and verify the `tests` workflow passes with the
    MySQL service before treating CI as fixed.
-2. **Phase 0.3 — Teal theme**: apply the `DESIGN.md` palette to `resources/css/app.css` (light, dark,
-   success/warning/info) and set the Carely name/logo in the layouts.
-3. **Phase 0.4 — Role navigation**: replace the leftover Dashboard-only menu with the menu per role from
+2. **Phase 0.4 — Role navigation**: replace the leftover Dashboard-only menu with the menu per role from
    `DESIGN.md` section 6.3, and redirect each role to its start page after login.
-4. **Seed sample master data (F-17)** — clinics, doctors, and weekly schedules with quotas, fake data only.
-5. **Master data CRUD for admin (F-17)** — thin controllers + FormRequests + Policies + Vue pages for
+3. **Seed sample master data (F-17)** — clinics, doctors, and weekly schedules with quotas, fake data only.
+4. **Master data CRUD for admin (F-17)** — thin controllers + FormRequests + Policies + Vue pages for
    clinics, doctors, schedules, and quotas; server-side pagination; Indonesian validation messages.
-6. **Patients module (F-02, F-03, F-04, F-11)** — patients migration/model/factory, medical record number
+5. **Patients module (F-02, F-03, F-04, F-11)** — patients migration/model/factory, medical record number
    service, NIK duplicate check, patient search.
-7. **Authorization wiring** — register Spatie's middleware aliases (`role`, `permission`) in
+6. **Authorization wiring** — register Spatie's middleware aliases (`role`, `permission`) in
    `bootstrap/app.php`, add the first Policy (patients), and cover route protection with tests when the
    first guarded module exists.
 
@@ -284,11 +361,15 @@ npm run build                             -> success
 
 ## 5. Known Issues and Open Items
 
-- The `Welcome` page still shows the Laravel starter marketing content (logo, Laracasts/Cloud links). It
-  is a UI task and should be replaced when the patient-facing home page is built.
-- `AppLogoIcon` now renders a Carely plus, but the sidebar/topbar still use starter kit colors until the
-  teal theme lands in Phase 0.3.
-- `APP_LOCALE` is `en`; Indonesian validation and UI messages require a `lang/id` translation set.
+- The `Welcome` page is now a Carely landing page, but it is a placeholder brand page, not the final
+  patient home. The patient home, bottom navigation, and registration wizard remain Phase 2 work.
+- The Carely logo mark and teal theme are applied, but the starter-kit copy on auth and settings pages is
+  still English (`Log in`, `Settings`, `Delete account`, ...). Translating that copy needs a `lang/id` set
+  and belongs to a separate task; `APP_LOCALE` is still `en`.
+- Sidebar pages log pre-existing Vue SSR hydration warnings (`Sidebar` renders a desktop `<div>` on the
+  server but a mobile `Sheet` on the client, and the `lucide` sidebar-trigger icon differs by state).
+  This is not caused by the theme work; fixing it needs an SSR/client viewport decision when SSR is
+  reviewed.
 - Both `AppHeader` and `AppSidebar` still show only a "Dashboard" menu item; role-based navigation is
   Phase 0.4.
 - Local MySQL was started manually for verification because the Laragon MySQL service was not running;

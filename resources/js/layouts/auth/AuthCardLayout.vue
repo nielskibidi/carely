@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import {
     Card,
@@ -14,6 +14,8 @@ defineProps<{
     title?: string;
     description?: string;
 }>();
+
+const name = usePage().props.name;
 </script>
 
 <template>
@@ -23,13 +25,14 @@ defineProps<{
         <div class="flex w-full max-w-md flex-col gap-6">
             <Link
                 :href="home()"
-                class="flex items-center gap-2 self-center font-medium"
+                class="flex items-center gap-2 self-center font-semibold"
             >
-                <div class="flex h-9 w-9 items-center justify-center">
-                    <AppLogoIcon
-                        class="size-9 fill-current text-black dark:text-white"
-                    />
+                <div
+                    class="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground"
+                >
+                    <AppLogoIcon class="size-5 fill-current" />
                 </div>
+                <span class="text-lg leading-tight">{{ name }}</span>
             </Link>
 
             <div class="flex flex-col gap-6">

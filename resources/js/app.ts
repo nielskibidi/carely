@@ -31,7 +31,7 @@ void createInertiaApp({
         });
     },
     progress: {
-        color: '#4B5563',
+        color: 'oklch(0.5109 0.0861 186.39)',
     },
 });
 
