@@ -13,10 +13,12 @@ A task is only listed as done after it was implemented and its checks passed.
 Foundation is in place (Laravel 13 + Inertia v3 + Vue 3 starter kit, Fortify auth) and Phase 0.1
 (application configuration) is done: the app is named **Carely**, runs in **Asia/Pontianak**, and uses
 **MySQL 8** with database `carely`. The master data layer (clinics, doctors, doctor schedules) exists
-at the database/model level only.
+at the database/model level only, and role/permission (Phase 0.2) is now installed with the five roles,
+two permissions, and five development accounts.
 
-Still open: roles/permissions, teal theme, role-based navigation, the Laravel starter Welcome page,
-and every HTTP layer for master data (no controllers, routes, policies, or Vue pages yet).
+Still open: teal theme, role-based navigation, the Laravel starter Welcome page, HTTP middleware and
+Policies that consume the roles, and every HTTP layer for master data (no controllers, routes, policies,
+or Vue pages yet).
 
 CI: the `tests` workflow now provisions an ephemeral MySQL 8.4 service for `php artisan migrate --force`
 (local result not yet confirmed on GitHub).
@@ -80,6 +82,21 @@ Tests (`tests/Feature/MasterDataModelTest.php`):
 - **MySQL**: database `carely` created (utf8mb4 / utf8mb4_unicode_ci) and all migrations applied.
   The previous SQLite file (`database/database.sqlite`) was left untouched, not deleted.
 
+Verified on 6 December 2026 (MySQL 8.4.3 running via Laragon):
+
+```
+php artisan config:show app.name      -> Carely
+php artisan config:show app.timezone  -> Asia/Pontianak
+php artisan config:show database.default -> mysql
+php artisan migrate                   -> 7 migrations DONE (users, cache, jobs, 2FA, clinics, doctors, doctor_schedules)
+mysql -e "USE carely; SHOW TABLES;"   -> 12 tables including clinics, doctors, doctor_schedules
+php artisan test                      -> 37 passed, 125 assertions
+vendor/bin/pint --test                -> passed
+npm run check                         -> 64 files formatted, 0 lint issues
+npm run types:check                   -> passed
+npm run build                         -> success
+```
+
 ### 2.4 CI workflow — MySQL service for GitHub Actions
 
 `.github/workflows/tests.yml` ran `composer setup`, whose `php artisan migrate --force` read the MySQL
@@ -127,6 +144,71 @@ npm run types:check                   -> passed
 npm run build                         -> success
 ```
 
+### 2.5 Phase 0.2 — Roles and permissions (Spatie)
+
+Package: `spatie/laravel-permission` **8.5.2** (requires PHP ^8.3, `illuminate/*` ^12|^13, so it fits
+Laravel 13.45). Its dependency `spatie/laravel-package-tools` 1.93.3 came along; nothing else changed.
+
+Published assets:
+
+- `config/permission.php` (defaults kept: `teams => false`, `web` guard, cache on).
+- `database/migrations/2026_12_06_151528_create_permission_tables.php` creating `permissions`, `roles`,
+  `model_has_permissions`, `model_has_roles`, `role_has_permissions`.
+
+Application code:
+
+- `app/Enums/RoleName.php` — the five roles as a string-backed enum, plus `permissions()` as the single
+  source of the role → permission mapping.
+- `app/Enums/PermissionName.php` — `patients.view-full`, `patients.edit-identity`.
+- `app/Models/User.php` — uses `Spatie\Permission\Traits\HasRoles`; Fortify authentication, registration,
+  password reset and 2FA are untouched, and no new login flow or route was added.
+
+Roles and permissions seeded:
+
+| Role         | Permissions                                      |
+| ------------ | ------------------------------------------------ |
+| `admin`      | `patients.view-full`, `patients.edit-identity`   |
+| `registrar`  | `patients.view-full`                             |
+| `nurse`      | none                                             |
+| `management` | none                                             |
+| `patient`    | none                                             |
+
+Seeders (`database/seeders/`, called from `DatabaseSeeder` in this order):
+
+- `PermissionSeeder` — `Permission::findOrCreate` for each enum case.
+- `RoleSeeder` — `Role::findOrCreate` plus `syncPermissions` from the enum mapping.
+- `UserSeeder` — one development account per role, `firstOrCreate` + `syncRoles`.
+- All three are idempotent (verified by running `php artisan db:seed` three times: 5 roles, 2 permissions,
+  5 users, 5 role assignments). The starter kit's `Test User` seeding line was removed; the five Carely
+  accounts replace it.
+
+Development accounts (password for all: `password` — local development only, never for production):
+
+| Role       | Email                    | Name                   |
+| ---------- | ------------------------ | ---------------------- |
+| admin      | `admin@carely.test`      | Administrator Carely   |
+| registrar  | `registrar@carely.test`  | Petugas Pendaftaran    |
+| nurse      | `nurse@carely.test`      | Perawat Klinik         |
+| management | `management@carely.test` | Manajemen Rumah Sakit  |
+| patient    | `patient@carely.test`    | Pasien Contoh          |
+
+Tests: `tests/Feature/RolePermissionTest.php` covers the five roles, the exact permission list, assigning
+a role to a user, permissions granted per role, roles without permissions being denied, idempotent seeders,
+and login with a seeded account through the existing Fortify route.
+
+Verified on 6 December 2026:
+
+```
+php artisan migrate                       -> create_permission_tables DONE
+php artisan db:seed (3x)                  -> 5 roles, 2 permissions, 5 users, 5 role assignments
+php artisan test                          -> 44 passed, 145 assertions
+vendor/bin/pint --test                    -> passed
+composer types:check (PHPStan)            -> 0 errors
+npm run check                             -> 64 files formatted, 0 lint issues
+npm run types:check                       -> passed
+npm run build                             -> success
+```
+
 ---
 
 ## 3. Key Decisions Taken
@@ -161,6 +243,23 @@ npm run build                         -> success
   this avoids silently changing how tests are isolated. Database variables are scoped to the setup step
   because GitHub job-level variables would override `phpunit.xml` (PHPUnit does not force-overwrite
   existing environment variables).
+- **Roles and permissions live in enums, not scattered strings.** `RoleName` and `PermissionName` are the
+  only place the names are written; seeders and tests read from them, so a permission cannot be granted
+  by a role without changing one mapping.
+- **Role → permission mapping is deliberately narrow.** Only `admin` and `registrar` receive anything;
+  `patient`, `nurse`, and `management` stay empty until a PRD requirement needs otherwise. No extra
+  permission was invented beyond `patients.view-full` and `patients.edit-identity`.
+- **Spatie teams are disabled.** Carely has one hospital per installation, so role assignments are global
+  and the default `web` guard is used. This keeps middleware and future Policies simple.
+- **Seeders are idempotent by construction.** `findOrCreate` for roles/permissions, `firstOrCreate` plus
+  `syncRoles` for users, and `syncPermissions` (not `givePermissionTo`) so re-running `db:seed` converges
+  instead of duplicating or accumulating.
+- **Development credentials are explicit and fake.** All sample accounts use the password `password` and
+  `@carely.test` addresses. They are development-only, documented in `PROGRESS.md`, and the production
+  database should be seeded with real accounts created by an administrator.
+- **No authorization layer yet.** Phase 0.2 only installs roles, permissions, and the `HasRoles` trait;
+  middleware aliases, Policies, and route protection are intentionally deferred so they can be built
+  together with the pages they guard.
 
 ---
 
@@ -168,18 +267,18 @@ npm run build                         -> success
 
 1. **Confirm CI on GitHub** — push the workflow change and verify the `tests` workflow passes with the
    MySQL service before treating CI as fixed.
-2. **Phase 0.2 — Roles and permissions**: install Spatie Laravel Permission, create roles (`patient`,
-   `registrar`, `nurse`, `admin`, `management`), permissions such as `patients.view-full` and
-   `patients.edit-identity`, and one sample account per role (fake data only).
-3. **Phase 0.3 — Teal theme**: apply the `DESIGN.md` palette to `resources/css/app.css` (light, dark,
+2. **Phase 0.3 — Teal theme**: apply the `DESIGN.md` palette to `resources/css/app.css` (light, dark,
    success/warning/info) and set the Carely name/logo in the layouts.
-4. **Phase 0.4 — Role navigation**: replace the leftover Dashboard-only menu with the menu per role from
+3. **Phase 0.4 — Role navigation**: replace the leftover Dashboard-only menu with the menu per role from
    `DESIGN.md` section 6.3, and redirect each role to its start page after login.
-5. **Seed sample master data (F-17)** — clinics, doctors, and weekly schedules with quotas, fake data only.
-6. **Master data CRUD for admin (F-17)** — thin controllers + FormRequests + Policies + Vue pages for
+4. **Seed sample master data (F-17)** — clinics, doctors, and weekly schedules with quotas, fake data only.
+5. **Master data CRUD for admin (F-17)** — thin controllers + FormRequests + Policies + Vue pages for
    clinics, doctors, schedules, and quotas; server-side pagination; Indonesian validation messages.
-7. **Patients module (F-02, F-03, F-04, F-11)** — patients migration/model/factory, medical record number
+6. **Patients module (F-02, F-03, F-04, F-11)** — patients migration/model/factory, medical record number
    service, NIK duplicate check, patient search.
+7. **Authorization wiring** — register Spatie's middleware aliases (`role`, `permission`) in
+   `bootstrap/app.php`, add the first Policy (patients), and cover route protection with tests when the
+   first guarded module exists.
 
 ---
 
@@ -206,3 +305,12 @@ npm run build                         -> success
 - PHPUnit still uses the isolated in-memory SQLite database defined in `phpunit.xml`; only the
   application migration step in CI runs on MySQL. Switching the test suite to MySQL would be a separate,
   deliberate change.
+- The five development accounts share the password `password`. They exist only for local testing and must
+  not be created in production; there is no admin screen to manage them yet.
+- Roles and permissions are seeded but not enforced anywhere: no middleware alias, Policy, or route guard
+  uses them yet, so a logged-in user still reaches `dashboard` regardless of role.
+- `patient`, `nurse`, and `management` currently have no permissions at all. That is intentional until the
+  related PRD features (own-data access, queue handling, reports) are built.
+- `composer require spatie/laravel-permission` also ran Boost's `boost:update` script, which rewrote
+  `AGENTS.md`; the file was restored from git afterwards. Any future `composer` command that runs
+  `post-autoload-dump` scripts should be followed by a `git status` check on `AGENTS.md`.
