@@ -17,17 +17,18 @@ at the database/model level only, role/permission (Phase 0.2) is installed with 
 permissions, and five development accounts, the teal Carely theme (Phase 0.3) is applied in light and
 dark mode, and Phase 0.4 adds role-aware navigation plus post-login redirects with a safe fallback.
 Forbidden (403) and Not Found (404) responses now render dedicated Indonesian Inertia pages instead of
-Laravel's default error screen.
+Laravel's default error screen. Sample master data seeders (F-17) now populate fictional clinics, doctors,
+and weekly schedules with quotas for local development and testing.
 
 Still open: English starter-kit copy on auth/settings pages, role-specific destination pages (patient
 home, staff work lists, admin dashboard, reports), Policies, and every HTTP layer for master data (no
 controllers, routes, policies, or Vue pages yet). All five known roles currently share the existing
 dashboard as their start page.
 
-CI: the `tests` workflow now provisions an ephemeral MySQL 8.4 service for `php artisan migrate --force`
-(local result not yet confirmed on GitHub).
+CI: the `tests` workflow provisions an ephemeral MySQL 8.4 service for `php artisan migrate --force`.
+Confirmed on GitHub: commit `e26d260463cb681f662e31c1cd76b6229a50c1de`, workflow `tests`, run #16, success.
 
-Test suite: 66 tests / 323 assertions, all passing.
+Test suite: 75 tests / 487 assertions, all passing.
 
 ---
 
@@ -130,8 +131,9 @@ against local MySQL 8.4.3           -> php artisan migrate:status: 7 migrations 
 php artisan test                    -> 37 passed, 125 assertions
 ```
 
-Not yet verified: the workflow has not been executed on GitHub Actions from this machine, so the green
-run still has to be confirmed on the repository after pushing.
+Confirmed on GitHub on 7 December 2026: commit `e26d260463cb681f662e31c1cd76b6229a50c1de`,
+workflow `tests`, run #16, status success. CI is treated as fixed; the workflow was not changed in the
+F-17 seeder task.
 
 Verified on 6 December 2026 (MySQL 8.4.3 running via Laragon):
 
@@ -439,6 +441,52 @@ npm run types:check                      -> passed
 npm run build                            -> success (3751 modules, NotFound chunk emitted)
 ```
 
+### 2.10 Phase 1 — Sample master data seeders (F-17, seeder part only)
+
+Added fictional sample data for clinics, doctors, and weekly schedules/quotas. No HTTP layer, route,
+controller, FormRequest, Policy, migration, navigation, or frontend change was made; CRUD remains the
+next task.
+
+Seeders (`database/seeders/`, called from `DatabaseSeeder` after the existing three):
+
+- `ClinicSeeder` — 7 clinics (`CLN-001` … `CLN-007`), 6 active and 1 inactive.
+- `DoctorSeeder` — 8 doctors (`DR-001` … `DR-008`), 7 active and 1 inactive, each resolved to a clinic
+  through a stable clinic code.
+- `DoctorScheduleSeeder` — 14 weekly schedules for the 7 active doctors, covering Monday to Saturday
+  (`day_of_week` 1–6), varied start/end times, quotas 12–24, and slots of 10 or 15 minutes.
+
+Idempotency and data safety:
+
+- Clinics and doctors are matched on their stable `code` with `firstOrCreate` (and `withTrashed()` so a
+  previously soft-deleted sample row cannot cause a unique-key collision).
+- Schedules are matched on the existing unique key `(doctor_id, day_of_week, start_time)`.
+- Existing rows are never updated, restored, deleted, truncated, or force-deleted. Manually edited sample
+  rows keep their changes, and master data created outside the seeders stays untouched.
+- No patient, registration, role, permission, or user data is created by the new seeders.
+- `PermissionSeeder`, `RoleSeeder`, and `UserSeeder` calls are unchanged and still run first.
+
+Tests (`tests/Feature/MasterDataSeederTest.php`, 9 tests / 164 assertions): clinics and doctors are
+created with active/inactive variants, every doctor has a valid clinic, every schedule has a valid doctor,
+weekdays/times/quotas/slot durations are valid, a second run creates no duplicates, unrelated master data
+survives and edited seeded rows are not overwritten, and `DatabaseSeeder` still creates the 5 roles and
+5 development accounts.
+
+Idempotency was also checked on the local development MySQL database (never production or staging):
+`php artisan db:seed` was run twice and counts stayed at 7 clinics, 8 doctors, and 14 schedules.
+
+Verified on 7 December 2026:
+
+```
+php artisan test --compact tests/Feature/MasterDataSeederTest.php -> 9 passed, 164 assertions
+php artisan test --compact                -> 75 passed, 487 assertions
+vendor/bin/pint --dirty --format agent    -> passed
+composer types:check (PHPStan)            -> 0 errors
+npm run check                             -> 67 files formatted, 0 lint issues
+npm run types:check                       -> passed
+npm run build                             -> success (3751 modules)
+php artisan db:seed (2x, local MySQL)     -> 7 clinics, 8 doctors, 14 schedules (no duplicates)
+```
+
 ---
 
 ## 3. Key Decisions Taken
@@ -456,10 +504,10 @@ npm run build                            -> success (3751 modules, NotFound chun
   presentation layer.
 - **Model style follows the starter kit's `User` model**: Laravel 13 `#[Fillable]` attribute, casts in
   `casts()`, PHPDoc property blocks. Factories are typed with `@extends Factory<Model>`.
-- **Factories were added, seeders were not.** Factories are needed for tests now; the sample-data
-  seeder for clinics/doctors/schedules belongs to the F-17 master data step.
-- **Scope was kept to migrations + models.** No controller, route, FormRequest, policy, or Vue page was
-  created for master data.
+- **Factories came first; the sample seeder was added in the F-17 master data step (section 2.10).**
+  Factories are used by tests, while the seeders provide idempotent development data.
+- **The schema step was kept to migrations + models.** No controller, route, FormRequest, policy, or Vue
+  page was created for master data; the F-17 seeder step added only the three seeders and their test.
 - **Timezone is env-driven, not hard-coded.** `APP_TIMEZONE` is read in `config/app.php` so staging and
   production can override it without editing code, as described in `ARCHITECTURE.md` section 19.
 - **MySQL replaces SQLite in the environment, but the SQLite file is preserved.** Switching the
@@ -527,21 +575,28 @@ npm run build                            -> success (3751 modules, NotFound chun
 - **Registration remains unchanged in behavior except its redirect.** Self-registered users still have
   no role, because assigning `patient` belongs to F-01/Phase 2. The custom register response only stops
   them from being sent to a dashboard they cannot open.
+- **Sample master data is idempotent through stable business codes.** Clinics and doctors use `CLN-###`
+  and `DR-###` codes, schedules use their existing unique key, and every seeder uses `firstOrCreate`.
+  `updateOrCreate` was deliberately not used so re-seeding cannot overwrite quotas or names that staff
+  have edited during development.
+- **Sample master data is fictional and development-only.** Doctor names, clinic names, quotas, and
+  practice hours are examples for testing F-17; they are not hospital policy and contain no real patient
+  or practitioner data.
+- **Only active doctors receive sample schedules.** The inactive doctor demonstrates the `is_active`
+  flag without implying that a non-practising doctor has bookable quotas.
 
 ---
 
 ## 4. Next Tasks (in order)
 
-1. **Confirm CI on GitHub** — push the workflow change and verify the `tests` workflow passes with the
-   MySQL service before treating CI as fixed.
-2. **Seed sample master data (F-17)** — clinics, doctors, and weekly schedules with quotas, fake data only.
-3. **Master data CRUD for admin (F-17)** — thin controllers + FormRequests + Policies + Vue pages for
+1. **Master data CRUD for admin (F-17)** — thin controllers + FormRequests + Policies + Vue pages for
    clinics, doctors, schedules, and quotas; server-side pagination; Indonesian validation messages.
-4. **Patients module (F-02, F-03, F-04, F-11)** — patients migration/model/factory, medical record number
+   Build on the sample data from `ClinicSeeder`, `DoctorSeeder`, and `DoctorScheduleSeeder`.
+2. **Patients module (F-02, F-03, F-04, F-11)** — patients migration/model/factory, medical record number
    service, NIK duplicate check, patient search.
-5. **Role-specific start pages** — as each area is built, extend `RoleNavigationService` to send patient,
+3. **Role-specific start pages** — as each area is built, extend `RoleNavigationService` to send patient,
    counter, clinic, admin, and management users to their real home and menu entries.
-6. **Authorization wiring** — register the remaining Spatie middleware alias (`permission`), add the first
+4. **Authorization wiring** — register the remaining Spatie middleware alias (`permission`), add the first
    Policy (patients), and cover route protection with tests when the first guarded module exists. The
    `role` alias and dashboard guard are already in place.
 
@@ -567,13 +622,15 @@ npm run build                            -> success (3751 modules, NotFound chun
   it should normally be started from Laragon before `composer run dev`.
 - `composer update --lock` runs Boost's `boost:update` script, which rewrote `AGENTS.md` during this task.
   The file was restored from git; future runs should check `AGENTS.md` afterwards.
-- Master data has no HTTP layer yet: no admin routes, policies, or pages, so it cannot be exercised from
-  the browser — only through the database, models, and tests.
-- No seeder exists for clinics, doctors, or schedules, so a fresh database has empty master data.
+- Master data has no HTTP layer yet: no admin routes, policies, or pages, so the seeded sample rows can
+  only be inspected through the database, models, and tests, not managed from the browser.
+- Sample clinics, doctors, and schedules are now created by `ClinicSeeder`, `DoctorSeeder`, and
+  `DoctorScheduleSeeder`. They are fictional development data only and must not be treated as real
+  hospital master data or operational policy.
+- The GitHub Actions `tests` workflow is confirmed green after the MySQL service change (commit
+  `e26d260463cb681f662e31c1cd76b6229a50c1de`, run #16). No further CI change was needed for the F-17
+  seeder task.
 - The `npm run lint` mismatch is resolved: `AGENTS.md` and `README.md` now reference `npm run check`.
-- The GitHub Actions workflow has not been run on GitHub since the MySQL service was added; CI is only
-  locally validated (YAML parse plus the same credentials against local MySQL 8.4.3). Confirm the green
-  run on the repository before treating CI as fixed.
 - PHPUnit still uses the isolated in-memory SQLite database defined in `phpunit.xml`; only the
   application migration step in CI runs on MySQL. Switching the test suite to MySQL would be a separate,
   deliberate change.
