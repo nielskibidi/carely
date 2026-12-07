@@ -75,7 +75,7 @@ test('the shared navigation follows the role of the signed-in user', function (R
     'patient' => [RoleName::Patient, ['Beranda', 'Akun']],
     'registrar' => [RoleName::Registrar, ['Dashboard']],
     'nurse' => [RoleName::Nurse, ['Dashboard']],
-    'admin' => [RoleName::Admin, ['Dashboard']],
+    'admin' => [RoleName::Admin, ['Dashboard', 'Poli', 'Dokter', 'Jadwal & Kuota']],
     'management' => [RoleName::Management, ['Dashboard']],
 ]);
 

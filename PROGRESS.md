@@ -13,22 +13,22 @@ A task is only listed as done after it was implemented and its checks passed.
 Foundation is in place (Laravel 13 + Inertia v3 + Vue 3 starter kit, Fortify auth) and Phase 0.1
 (application configuration) is done: the app is named **Carely**, runs in **Asia/Pontianak**, and uses
 **MySQL 8** with database `carely`. The master data layer (clinics, doctors, doctor schedules) exists
-at the database/model level only, role/permission (Phase 0.2) is installed with the five roles, two
+at the database/model level, role/permission (Phase 0.2) is installed with the five roles, three
 permissions, and five development accounts, the teal Carely theme (Phase 0.3) is applied in light and
 dark mode, and Phase 0.4 adds role-aware navigation plus post-login redirects with a safe fallback.
 Forbidden (403) and Not Found (404) responses now render dedicated Indonesian Inertia pages instead of
-Laravel's default error screen. Sample master data seeders (F-17) now populate fictional clinics, doctors,
-and weekly schedules with quotas for local development and testing.
+Laravel's default error screen. F-17 is complete: fictional sample clinics, doctors, and schedules are
+seeded, and admins can manage clinics, doctors, schedules, and quotas through server-rendered Inertia
+pages with server-side pagination, search, filters, and role/permission checks.
 
-Still open: English starter-kit copy on auth/settings pages, role-specific destination pages (patient
-home, staff work lists, admin dashboard, reports), Policies, and every HTTP layer for master data (no
-controllers, routes, policies, or Vue pages yet). All five known roles currently share the existing
-dashboard as their start page.
+Still open: English starter-kit copy on auth/settings pages and role-specific destination pages (patient
+home, staff work lists, reports). All five known roles still share the existing dashboard as their start
+page; only the admin menu now exposes the master data pages.
 
 CI: the `tests` workflow provisions an ephemeral MySQL 8.4 service for `php artisan migrate --force`.
 Confirmed on GitHub: commit `e26d260463cb681f662e31c1cd76b6229a50c1de`, workflow `tests`, run #16, success.
 
-Test suite: 75 tests / 487 assertions, all passing.
+Test suite: 121 tests / 702 assertions, all passing.
 
 ---
 
@@ -165,7 +165,8 @@ Application code:
 
 - `app/Enums/RoleName.php` — the five roles as a string-backed enum, plus `permissions()` as the single
   source of the role → permission mapping.
-- `app/Enums/PermissionName.php` — `patients.view-full`, `patients.edit-identity`.
+- `app/Enums/PermissionName.php` — `patients.view-full`, `patients.edit-identity`, and the F-17 addition
+  `master-data.manage`.
 - `app/Models/User.php` — uses `Spatie\Permission\Traits\HasRoles`; Fortify authentication, registration,
   password reset and 2FA are untouched, and no new login flow or route was added.
 
@@ -173,7 +174,7 @@ Roles and permissions seeded:
 
 | Role         | Permissions                                      |
 | ------------ | ------------------------------------------------ |
-| `admin`      | `patients.view-full`, `patients.edit-identity`   |
+| `admin`      | `patients.view-full`, `patients.edit-identity`, `master-data.manage` |
 | `registrar`  | `patients.view-full`                             |
 | `nurse`      | none                                             |
 | `management` | none                                             |
@@ -487,6 +488,76 @@ npm run build                             -> success (3751 modules)
 php artisan db:seed (2x, local MySQL)     -> 7 clinics, 8 doctors, 14 schedules (no duplicates)
 ```
 
+### 2.11 Phase 1 — Master data CRUD for admin (F-17, HTTP and UI part)
+
+The admin area can now manage the master data seeded in section 2.10. No schema change was needed; the
+existing `clinics`, `doctors`, and `doctor_schedules` tables and models were reused.
+
+Access control:
+
+- New permission `master-data.manage` in `PermissionName`, granted to `admin` only in `RoleName`. The
+  `admin` route group requires `auth`, `verified`, `role:admin`, and `permission:master-data.manage`;
+  `bootstrap/app.php` now also registers the `permission` middleware alias.
+- `Controller` uses `AuthorizesRequests`; `ClinicPolicy`, `DoctorPolicy`, and
+  `DoctorSchedulePolicy` check the same permission on every action. Hiding a Vue button is never the
+  only guard.
+- `RoleNavigationService` and `useRoleNavigation` add **Poli**, **Dokter**, and **Jadwal & Kuota** to the
+  admin menu with icons. Other roles keep their previous menus.
+
+Backend (thin controllers + services + FormRequests, Indonesian messages):
+
+- `Admin\ClinicController`, `Admin\DoctorController`, `Admin\DoctorScheduleController` with `index`,
+  `create`, `store`, `edit`, `update`, `destroy`; no `show` page.
+- `ClinicService`, `DoctorService`, `DoctorScheduleService` hold the business logic.
+- `ClinicRequest`, `ClinicIndexRequest`, `DoctorRequest`, `DoctorIndexRequest`,
+  `DoctorScheduleRequest`, `DoctorScheduleIndexRequest` validate on the server. Inputs and codes are
+  trimmed and upper-cased; times accept `HH:MM` and are stored as SQL `TIME`.
+- Lists use server-side pagination (10/25/50), server search, and validated filters/sort columns.
+- Deletion rules: clinic soft delete is blocked while any doctor (including a soft-deleted one) still
+  references it → `ClinicInUseException` returns an Indonesian error toast telling the admin to
+  deactivate it instead. Doctor deletion is a soft delete and leaves schedules intact. Schedule deletion
+  is a hard delete.
+- A unique-schedule race is converted to a field error by `DoctorScheduleService`; the FormRequest also
+  checks the `(doctor_id, day_of_week, start_time)` slot beforehand.
+- TODO(open-question): schedule deletion/editing has no registration guard yet because the
+  `registrations` table/module does not exist. Revisit when F-06/F-07 registration is built.
+
+Frontend (Inertia + Vue, Indonesian copy, Carely theme):
+
+- Pages under `resources/js/pages/admin/{clinics,doctors,schedules}/` (`Index`, `Create`, `Edit`) with
+  desktop tables, mobile cards, loading/empty states, sorting, debounced search (~300 ms), filters, and
+  pagination.
+- New reusable components `DataPagination.vue`, `ConfirmDeleteDialog.vue`, `StatusBadge.vue`, and
+  `EmptyState.vue` under `resources/js/components/admin/`, built on existing shadcn-vue pieces. No new
+  dependency was added.
+- `useListFilters` keeps filters in the URL and triggers server requests; `lib/masterData.ts` formats
+  days (`Senin`), times (`08.00`), and time inputs.
+- Types live in `resources/js/types/masterData.ts` and are re-exported from `types/index.ts`.
+- Success/error feedback uses the existing flash toast pipeline; delete confirmation dialogs include the
+  record details.
+
+Tests (`tests/Feature/Admin/`, 46 tests): clinic CRUD, code uniqueness including soft-deleted rows, the
+"clinic still used by doctor" rule for active and soft-deleted doctors, doctor CRUD, inactive/soft-deleted
+clinic rejection on create while keeping the current clinic on edit, doctor soft delete preserving
+schedules, schedule CRUD/validation (end after start, positive quota and slot, duplicate slot), schedule
+hard delete, inactive/soft-deleted doctor rejection, server filters, pagination, form pages, and guest /
+non-admin rejection on read and write endpoints. `RolePermissionTest` and `RoleNavigationTest` were
+updated for the third permission and the admin menu.
+
+Verified on 7 December 2026:
+
+```
+php artisan test --compact tests/Feature/Admin \
+  tests/Feature/RolePermissionTest.php tests/Feature/RoleNavigationTest.php
+                                           -> 67 passed, 334 assertions
+php artisan test --compact                 -> 121 passed, 702 assertions
+vendor/bin/pint --dirty --format agent     -> passed
+composer types:check (PHPStan level 7)     -> 0 errors
+npm run check                              -> 83 files formatted, 76 linted, 0 issues
+npm run types:check                        -> passed
+npm run build                              -> success (3808 modules)
+```
+
 ---
 
 ## 3. Key Decisions Taken
@@ -584,21 +655,44 @@ php artisan db:seed (2x, local MySQL)     -> 7 clinics, 8 doctors, 14 schedules 
   or practitioner data.
 - **Only active doctors receive sample schedules.** The inactive doctor demonstrates the `is_active`
   flag without implying that a non-practising doctor has bookable quotas.
+- **Master data access is a dedicated permission, not the admin role name.** `master-data.manage` is
+  granted to `admin` and checked by both the route middleware and each Policy, so a future role can be
+  given the same pages without editing controllers.
+- **Master data changes need no audit-log entry yet.** F-22 (activity log) is a later phase and has no
+  model or table; adding a partial logger now would create a second audit mechanism. This is recorded as
+  an open item rather than invented.
+- **Clinics are soft deleted only when unused, including by soft-deleted doctors.** A hidden clinic that
+  still owns a doctor would leave inconsistent reference data, so the service refuses and asks the admin
+  to deactivate it instead. `Architecture.md` and `AGENTS.md` only say "use soft delete"; this rule
+  follows the approved F-17 plan.
+- **Doctor soft delete keeps schedules.** The FK-level cascade only applies to a force delete, which the
+  app does not perform; keeping the schedules preserves practice history and existing quotas.
+- **Schedules are hard deleted for now.** They have no soft-delete column and no registrations module
+  exists yet. A `TODO(open-question)` marks the future guard against deleting a slot that already has
+  registrations.
+- **Quotas are editable while no registration module exists.** There is no data to reconcile, so the UI
+  states that quota changes must be reviewed again once registration is built rather than inventing a
+  new quota-reduction rule.
+- **Master data lists own their query validation.** Dedicated `*IndexRequest` classes validate search,
+  status/clinic/doctor/day filters, page size, sort column, and direction, so an invalid query string is
+  rejected instead of silently ignored.
+- **Master data UI is built from existing shadcn-vue primitives.** `DataPagination`, `ConfirmDeleteDialog`,
+  `StatusBadge`, and `EmptyState` are thin compositions inside `components/admin/`; no table or dialog
+  library was added.
 
 ---
 
 ## 4. Next Tasks (in order)
 
-1. **Master data CRUD for admin (F-17)** — thin controllers + FormRequests + Policies + Vue pages for
-   clinics, doctors, schedules, and quotas; server-side pagination; Indonesian validation messages.
-   Build on the sample data from `ClinicSeeder`, `DoctorSeeder`, and `DoctorScheduleSeeder`.
-2. **Patients module (F-02, F-03, F-04, F-11)** — patients migration/model/factory, medical record number
+1. **Patients module (F-02, F-03, F-04, F-11)** — patients migration/model/factory, medical record number
    service, NIK duplicate check, patient search.
-3. **Role-specific start pages** — as each area is built, extend `RoleNavigationService` to send patient,
+2. **Role-specific start pages** — as each area is built, extend `RoleNavigationService` to send patient,
    counter, clinic, admin, and management users to their real home and menu entries.
-4. **Authorization wiring** — register the remaining Spatie middleware alias (`permission`), add the first
-   Policy (patients), and cover route protection with tests when the first guarded module exists. The
-   `role` alias and dashboard guard are already in place.
+3. **Remaining authorization** — add the first patient Policy and cover route protection with tests when
+   the first guarded patient module exists. The `role` and `permission` aliases and the master data
+   policies are already in place.
+4. **Activity log (F-22)** — start writing who changed patient, registration, and master data records once
+   the log model/table is designed.
 
 ---
 
@@ -616,29 +710,37 @@ php artisan db:seed (2x, local MySQL)     -> 7 clinics, 8 doctors, 14 schedules 
 - Role-specific start pages do not exist yet, so all five known roles land on `/dashboard`. The patient
   "Beranda" item points there temporarily until the Phase 2 patient home is built.
 - Menu entries listed in `DESIGN.md` §6.3 but not built yet are intentionally absent (Daftar Berobat,
-  Riwayat, Pasien, Pendaftaran, Check-in, Cetak, Antrean Hari Ini, Poli, Dokter, Jadwal & Kuota,
-  Pengguna, Laporan). They should be added together with their routes and server-side authorization.
+  Riwayat, Pasien, Pendaftaran, Check-in, Cetak, Antrean Hari Ini, Pengguna, Laporan). Poli, Dokter, and
+  Jadwal & Kuota now exist for admins. The remaining entries should be added together with their routes
+  and server-side authorization.
 - Local MySQL was started manually for verification because the Laragon MySQL service was not running;
   it should normally be started from Laragon before `composer run dev`.
 - `composer update --lock` runs Boost's `boost:update` script, which rewrote `AGENTS.md` during this task.
   The file was restored from git; future runs should check `AGENTS.md` afterwards.
-- Master data has no HTTP layer yet: no admin routes, policies, or pages, so the seeded sample rows can
-  only be inspected through the database, models, and tests, not managed from the browser.
+- Master data is manageable from the browser for admins only (`/admin/clinics`, `/admin/doctors`,
+  `/admin/schedules`). The admin dashboard itself is still the shared placeholder, and no other role gets
+  these menu entries.
+- Master data changes are not written to `activity_logs` yet because F-22 (activity log) is a later phase
+  with no model or table. This must be added with the audit-log feature, not with a second ad-hoc logger.
+- Schedule deletion is currently a hard delete with no guard for existing registrations, because the
+  `registrations` table/module does not exist. The service carries a `TODO(open-question)` to add the
+  guard when registration is built.
+- Quotas can be edited freely while no registration module exists. Once F-06/F-07 is built, reducing a
+  quota below the number of existing bookings needs a defined rule; none is invented now.
 - Sample clinics, doctors, and schedules are now created by `ClinicSeeder`, `DoctorSeeder`, and
   `DoctorScheduleSeeder`. They are fictional development data only and must not be treated as real
   hospital master data or operational policy.
 - The GitHub Actions `tests` workflow is confirmed green after the MySQL service change (commit
-  `e26d260463cb681f662e31c1cd76b6229a50c1de`, run #16). No further CI change was needed for the F-17
-  seeder task.
+  `e26d260463cb681f662e31c1cd76b6229a50c1de`, run #16). No further CI change was made for F-17.
 - The `npm run lint` mismatch is resolved: `AGENTS.md` and `README.md` now reference `npm run check`.
 - PHPUnit still uses the isolated in-memory SQLite database defined in `phpunit.xml`; only the
   application migration step in CI runs on MySQL. Switching the test suite to MySQL would be a separate,
   deliberate change.
 - The five development accounts share the password `password`. They exist only for local testing and must
   not be created in production; there is no admin screen to manage them yet.
-- The `role` middleware now guards `/dashboard`, but there are still no Policies and no `permission`
-  middleware alias; those belong to the modules that need them. Settings routes remain `auth`-only by
-  design.
+- The `role` and `permission` middleware aliases now exist. The dashboard is guarded by `role`, and master
+  data routes are guarded by `role:admin` plus `permission:master-data.manage`. Settings routes remain
+  `auth`-only by design.
 - Accounts without a role, or with a Spatie role outside `RoleName`, get HTTP 403 on `/dashboard`; the
   response now renders the Indonesian Carely 403 page from `DESIGN.md` §10. Unknown URLs and missing
   resources now render the Indonesian Carely 404 page. Other error statuses (500, 503, ...) still use

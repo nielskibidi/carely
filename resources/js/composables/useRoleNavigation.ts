@@ -1,5 +1,13 @@
 import { usePage } from '@inertiajs/vue3';
-import { House, LayoutGrid, User, type LucideIcon } from '@lucide/vue';
+import {
+    CalendarClock,
+    House,
+    LayoutGrid,
+    Stethoscope,
+    User,
+    Building2,
+    type LucideIcon,
+} from '@lucide/vue';
 import { computed, type ComputedRef } from 'vue';
 import type { NavItem } from '@/types';
 
@@ -7,6 +15,9 @@ const navigationIcons: Record<string, LucideIcon> = {
     dashboard: LayoutGrid,
     home: House,
     account: User,
+    clinics: Building2,
+    doctors: Stethoscope,
+    schedules: CalendarClock,
 };
 
 /**

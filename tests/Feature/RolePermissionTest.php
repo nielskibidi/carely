@@ -31,6 +31,7 @@ test('the seeders create only the permissions defined for carely', function () {
     $this->seed([PermissionSeeder::class, RoleSeeder::class]);
 
     expect(Permission::pluck('name')->sort()->values()->all())->toBe([
+        'master-data.manage',
         'patients.edit-identity',
         'patients.view-full',
     ]);
@@ -41,7 +42,7 @@ test('the seeders can be run repeatedly without creating duplicates', function (
     $this->seed(DatabaseSeeder::class);
 
     expect(Role::count())->toBe(5)
-        ->and(Permission::count())->toBe(2)
+        ->and(Permission::count())->toBe(3)
         ->and(User::count())->toBe(5)
         ->and(User::where('email', 'admin@carely.test')->count())->toBe(1);
 });
@@ -66,8 +67,10 @@ test('roles receive the permissions defined in the role enum', function () {
 
     expect($admin->can(PermissionName::ViewFullPatient->value))->toBeTrue()
         ->and($admin->can(PermissionName::EditPatientIdentity->value))->toBeTrue()
+        ->and($admin->can(PermissionName::ManageMasterData->value))->toBeTrue()
         ->and($registrar->can(PermissionName::ViewFullPatient->value))->toBeTrue()
-        ->and($registrar->can(PermissionName::EditPatientIdentity->value))->toBeFalse();
+        ->and($registrar->can(PermissionName::EditPatientIdentity->value))->toBeFalse()
+        ->and($registrar->can(PermissionName::ManageMasterData->value))->toBeFalse();
 });
 
 test('roles without permissions do not get access', function () {

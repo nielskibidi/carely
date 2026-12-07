@@ -87,9 +87,30 @@ final class RoleNavigationService
                     'href' => route('profile.edit', absolute: false),
                 ],
             ],
+            RoleName::Admin => [
+                [
+                    'key' => 'dashboard',
+                    'title' => 'Dashboard',
+                    'href' => route('dashboard', absolute: false),
+                ],
+                [
+                    'key' => 'clinics',
+                    'title' => 'Poli',
+                    'href' => route('admin.clinics.index', absolute: false),
+                ],
+                [
+                    'key' => 'doctors',
+                    'title' => 'Dokter',
+                    'href' => route('admin.doctors.index', absolute: false),
+                ],
+                [
+                    'key' => 'schedules',
+                    'title' => 'Jadwal & Kuota',
+                    'href' => route('admin.schedules.index', absolute: false),
+                ],
+            ],
             RoleName::Registrar,
             RoleName::Nurse,
-            RoleName::Admin,
             RoleName::Management => [
                 [
                     'key' => 'dashboard',

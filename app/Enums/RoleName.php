@@ -31,6 +31,7 @@ enum RoleName: string
             self::Admin => [
                 PermissionName::ViewFullPatient,
                 PermissionName::EditPatientIdentity,
+                PermissionName::ManageMasterData,
             ],
             self::Registrar => [
                 PermissionName::ViewFullPatient,
