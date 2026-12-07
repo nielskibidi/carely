@@ -19,16 +19,20 @@ dark mode, and Phase 0.4 adds role-aware navigation plus post-login redirects wi
 Forbidden (403) and Not Found (404) responses now render dedicated Indonesian Inertia pages instead of
 Laravel's default error screen. F-17 is complete: fictional sample clinics, doctors, and schedules are
 seeded, and admins can manage clinics, doctors, schedules, and quotas through server-rendered Inertia
-pages with server-side pagination, search, filters, and role/permission checks.
+pages with server-side pagination, search, filters, and role/permission checks. F-02, F-03, F-04, and
+F-11 are also complete for counter staff: admins and registrars can register new patients (including
+minimal IGD records), the six-digit medical record number is generated safely, NIK duplicates are
+rejected, and patients can be searched, filtered, and edited; only admins may change NIK, name, or
+birth date.
 
 Still open: English starter-kit copy on auth/settings pages and role-specific destination pages (patient
 home, staff work lists, reports). All five known roles still share the existing dashboard as their start
-page; only the admin menu now exposes the master data pages.
+page; the admin menu exposes the master data pages and the registrar menu exposes the patient pages.
 
 CI: the `tests` workflow provisions an ephemeral MySQL 8.4 service for `php artisan migrate --force`.
 Confirmed on GitHub: commit `e26d260463cb681f662e31c1cd76b6229a50c1de`, workflow `tests`, run #16, success.
 
-Test suite: 121 tests / 702 assertions, all passing.
+Test suite: 169 tests / 981 assertions, all passing.
 
 ---
 
@@ -558,6 +562,89 @@ npm run types:check                        -> passed
 npm run build                              -> success (3808 modules)
 ```
 
+### 2.12 Phase 1 — Patients module (F-02, F-03, F-04, F-11)
+
+Counter staff can now register and maintain patient records. No permission mapping was changed and no
+new dependency was added; `patients.view-full` and `patients.edit-identity` keep their existing grants.
+
+Schema:
+
+- `database/migrations/2026_12_07_000001_create_patients_table.php` — `medical_record_no` (unique),
+  `nik` (nullable, unique), `full_name`, `birth_place` (nullable), `birth_date` (nullable), `estimated_age`
+  (nullable tinyint), `gender`, `address` / `phone` (nullable), optional `email`, `blood_type`, `religion`,
+  `marital_status`, `occupation`, emergency contact columns, `insurance_type`, `insurance_no`,
+  `is_incomplete`, timestamps, `deleted_at`.
+- `database/migrations/2026_12_07_000002_create_sequences_table.php` — `sequences` with a `medical_record_no`
+  row inserted via `insertOrIgnore`, so the generator never depends on a seeder.
+- `app/Enums/Gender.php` (`male`, `female`) and `app/Enums/InsuranceType.php` (`none`, `bpjs`, `insurance`).
+- `app/Models/Patient.php` (soft deletes, enum/date/boolean casts) and `app/Models/Sequence.php`.
+- `database/factories/PatientFactory.php` with an `incomplete()` state. No patient seeder was added;
+  development data stays in tests and factories only.
+
+Numbering and duplicate protection:
+
+- `app/Services/MedicalRecordNumberService.php` runs inside the caller's transaction, takes
+  `lockForUpdate()` on the sequence row, increments it, and zero-pads to six digits (`000001`). Values
+  beyond `999999` raise `MedicalRecordNumberExhaustedException` instead of wrapping.
+- `app/Services/PatientService.php` checks NIK with `withTrashed()`, allocates the number, inserts the
+  patient, and converts a `UniqueConstraintViolationException` into `DuplicateNikException` so a race
+  still produces a field error. A rejected NIK does not consume a number.
+- Updates lock the patient row, reject a NIK that belongs to another (including soft-deleted) patient,
+  and let an incomplete IGD record be completed; a completed record cannot be set back to incomplete.
+
+HTTP layer:
+
+- `routes/web.php` adds a `staff` group with `auth`, `verified`, `role:admin|registrar`:
+  `staff.patients.index` (`throttle:120,1`), `create`, `store`, `edit`, `update`. There is no `show` or
+  `destroy` endpoint.
+- `app/Http/Controllers/Staff/PatientController.php` plus `PatientIndexRequest` and `PatientRequest`
+  under `app/Http/Requests/Staff/`. Validation messages, attributes, and domain errors are Indonesian.
+- `app/Policies/PatientPolicy.php` allows admin/registrar to view and edit, and requires
+  `patients.edit-identity` for identity changes. The controller aborts 403 when a registrar changes NIK,
+  full name, or birth date, using normalized values from `PatientService::identityIsChanged()`.
+- Complete records require `nik` (16 digits, unique), name, gender, birth place, birth date (not in the
+  future, after 1900), address, and phone. IGD records require only name and gender, plus `estimated_age`
+  when the birth date is unknown. BPJS/insurance require a numeric card number; `none` clears it.
+- Search uses one box (name prefix, NIK prefix, medical record number contains) with `%`/`_` escaped, plus
+  an exact `birth_date` filter, server-side sorting, and 10/25/50 pagination.
+- NIK and phone are masked server-side when the user lacks `patients.view-full`; the payloads only carry
+  the columns each page needs.
+- `RoleNavigationService` gains a **Pasien** menu item for registrars (admins reach the same URL but get no
+  sidebar entry), with a `Users` icon in `useRoleNavigation.ts`.
+
+Frontend:
+
+- `resources/js/types/patient.ts` (+ re-export), `resources/js/lib/patient.ts` (Indonesian date format,
+  gender/insurance/blood type options), `resources/js/components/staff/PatientForm.vue`, and pages
+  `resources/js/pages/staff/patients/{Index,Create,Edit}.vue`.
+- The list has a debounced search box, birth-date filter, sortable columns, desktop table, mobile cards,
+  empty/loading states, and the shared `DataPagination`; the form uses `useForm`, disables identity fields
+  for registrars with an explanation, and shows `form.errors` under each field.
+- The IGD checkbox switches to minimal mode, and BPJS/insurance reveal the card number field.
+
+Tests (`tests/Feature/PatientModelTest.php`, `MedicalRecordNumberTest.php`, `Staff/`): sequential and
+rollback-safe numbering, exhaustion at 999999, soft deletes, unique indexes, complete/IGD validation,
+16-digit NIK, duplicate and soft-deleted NIK rejection, identity-change authorization for registrar vs
+admin, keeping one's own NIK, completing an IGD record, the no-downgrade rule, insurance card rules,
+search/filter/sort/pagination, payload minimality, masking by permission, and guest/non-staff rejection.
+
+Verified on 7 December 2026:
+
+```
+php artisan test --compact tests/Feature/PatientModelTest.php \
+  tests/Feature/MedicalRecordNumberTest.php tests/Feature/Staff \
+  tests/Feature/RoleNavigationTest.php   -> 62 passed, 378 assertions
+php artisan test --compact                -> 169 passed, 981 assertions
+vendor/bin/pint --dirty --format agent    -> passed
+composer types:check (PHPStan)            -> 0 errors
+npm run check                             -> 89 files formatted, 0 issues
+npm run types:check                       -> passed
+npm run build                             -> success
+Browser (carely.test, registrar)          -> created a complete patient (000001) from the form,
+                                             saw the success toast, edited it with identity fields
+                                             disabled, and saw the duplicate NIK error in Indonesian
+```
+
 ---
 
 ## 3. Key Decisions Taken
@@ -679,20 +766,48 @@ npm run build                              -> success (3808 modules)
 - **Master data UI is built from existing shadcn-vue primitives.** `DataPagination`, `ConfirmDeleteDialog`,
   `StatusBadge`, and `EmptyState` are thin compositions inside `components/admin/`; no table or dialog
   library was added.
+- **The medical record number comes from a locked `sequences` row, not `max() + 1`.** The counter row is
+  read with `lockForUpdate()` inside the same transaction as the patient insert, so simultaneous
+  registrations cannot allocate the same number. The unique index stays as a last-resort guard, and
+  exhaustion past `999999` fails loudly instead of reusing numbers.
+- **The sequence table is created empty-but-initialized by the migration.** `insertOrIgnore` seeds the
+  `medical_record_no` row, so generating a number works on a fresh database without running seeders.
+- **NIK duplication includes soft-deleted patients.** A patient keeps one NIK for life, so the check uses
+  `withTrashed()` on both create and update; deleting a record must not free the identity.
+- **Identity edits need `patients.edit-identity`; other edits do not.** The policy and a 403 on the update
+  route protect NIK, full name, and birth date, while registrars keep editing contact, insurance, and
+  demographics. Vue disabling those inputs is only a convenience, not the guard.
+- **IGD records are the only nullable path.** Identity and contact columns are nullable so an emergency
+  patient can be registered with name and gender, but validation requires them for complete records.
+  `estimated_age` is only meaningful for incomplete records, and a completed record cannot be marked
+  incomplete again.
+- **Patient search is a single box plus an exact birth-date filter.** Name/NIK use prefix matching and the
+  medical record number uses contains; `%` and `_` are escaped so a search term cannot become a wildcard.
+  All filtering, sorting, and pagination stay on the server.
+- **Patients are soft deleted and have no delete endpoint yet.** The PRD/AGENTS forbid permanent deletion,
+  and no deletion rule is defined for this phase, so the module exposes create/read/update only.
+- **NIK and phone masking is permission-driven, not role-driven.** `PatientService` uses `Str::mask()`
+  when `patients.view-full` is absent. Admin and registrar both hold it today, so they see full values;
+  revoking it immediately masks the list.
+- **No `users.patient_id` link and no audit entries yet.** Linking an account to a patient belongs to F-01
+  and the `activity_logs` model to F-22, so `PatientService::create()` and `update()` carry
+  `TODO(F-22)` call points instead of a second ad-hoc logger.
+- **`PatientRequest` handles both create and update.** It normalizes strings, collapses whitespace in the
+  name, forces `is_incomplete` to false once a record is complete, and clears `insurance_no` when the
+  payment type is `none`, so the controller and service stay thin.
 
 ---
 
 ## 4. Next Tasks (in order)
 
-1. **Patients module (F-02, F-03, F-04, F-11)** — patients migration/model/factory, medical record number
-   service, NIK duplicate check, patient search.
+1. **Registration module (F-06, F-07, F-08, F-09, F-10)** — counter registration with quota, queue number,
+   and booking code.
 2. **Role-specific start pages** — as each area is built, extend `RoleNavigationService` to send patient,
    counter, clinic, admin, and management users to their real home and menu entries.
-3. **Remaining authorization** — add the first patient Policy and cover route protection with tests when
-   the first guarded patient module exists. The `role` and `permission` aliases and the master data
-   policies are already in place.
+3. **Remaining authorization** — patient self-access policies for F-01/F-13 (a patient may only see their
+   own data). Staff-side patient access is already policy-guarded.
 4. **Activity log (F-22)** — start writing who changed patient, registration, and master data records once
-   the log model/table is designed.
+   the log model/table is designed; `PatientService` already marks the call points.
 
 ---
 
@@ -710,9 +825,9 @@ npm run build                              -> success (3808 modules)
 - Role-specific start pages do not exist yet, so all five known roles land on `/dashboard`. The patient
   "Beranda" item points there temporarily until the Phase 2 patient home is built.
 - Menu entries listed in `DESIGN.md` §6.3 but not built yet are intentionally absent (Daftar Berobat,
-  Riwayat, Pasien, Pendaftaran, Check-in, Cetak, Antrean Hari Ini, Pengguna, Laporan). Poli, Dokter, and
-  Jadwal & Kuota now exist for admins. The remaining entries should be added together with their routes
-  and server-side authorization.
+  Riwayat, Pendaftaran, Check-in, Cetak, Antrean Hari Ini, Pengguna, Laporan). Poli, Dokter, and
+  Jadwal & Kuota exist for admins, and Pasien exists for registrars. The remaining entries should be added
+  together with their routes and server-side authorization.
 - Local MySQL was started manually for verification because the Laragon MySQL service was not running;
   it should normally be started from Laragon before `composer run dev`.
 - `composer update --lock` runs Boost's `boost:update` script, which rewrote `AGENTS.md` during this task.
@@ -738,6 +853,21 @@ npm run build                              -> success (3808 modules)
   deliberate change.
 - The five development accounts share the password `password`. They exist only for local testing and must
   not be created in production; there is no admin screen to manage them yet.
+- Patients are manageable from the browser by admins and registrars at `/staff/patients`. Admins have no
+  sidebar entry for it yet; the menu item is registrar-only until an admin dashboard defines one.
+- Patient creates/updates are not written to `activity_logs` yet because F-22 has no model or table. The
+  service carries `TODO(F-22)` call points; no second logger was invented.
+- There is no `users.patient_id` link yet, so a patient portal account cannot be tied to a patient record.
+  This belongs to F-01 (patient account) and was deliberately deferred.
+- No patient seeder exists. Development and test patients come from `PatientFactory`; a UI-created sample
+  patient (`000001 Siti Aminah`) exists only in the local development database.
+- The medical record number generator is locked and transactional, but the automated tests run on
+  in-memory SQLite, which does not exercise true row-level concurrency. The MySQL lock is verified by
+  design/review, not by a parallel test; a concurrent MySQL test would need a separate harness.
+- The patient module has no delete endpoint and no merge/duplicate-record workflow; duplicate NIK handling
+  simply shows the existing record's error and directs staff to search for it.
+- `^` `%` `_` escaping keeps patient search terms literal, but there is no full-text index. For very large
+  patient volumes a dedicated search index may be needed later; no rule is invented now.
 - The `role` and `permission` middleware aliases now exist. The dashboard is guarded by `role`, and master
   data routes are guarded by `role:admin` plus `permission:master-data.manage`. Settings routes remain
   `auth`-only by design.

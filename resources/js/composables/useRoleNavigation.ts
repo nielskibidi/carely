@@ -6,6 +6,7 @@ import {
     Stethoscope,
     User,
     Building2,
+    Users,
     type LucideIcon,
 } from '@lucide/vue';
 import { computed, type ComputedRef } from 'vue';
@@ -18,6 +19,7 @@ const navigationIcons: Record<string, LucideIcon> = {
     clinics: Building2,
     doctors: Stethoscope,
     schedules: CalendarClock,
+    patients: Users,
 };
 
 /**

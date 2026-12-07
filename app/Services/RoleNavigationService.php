@@ -109,7 +109,18 @@ final class RoleNavigationService
                     'href' => route('admin.schedules.index', absolute: false),
                 ],
             ],
-            RoleName::Registrar,
+            RoleName::Registrar => [
+                [
+                    'key' => 'dashboard',
+                    'title' => 'Dashboard',
+                    'href' => route('dashboard', absolute: false),
+                ],
+                [
+                    'key' => 'patients',
+                    'title' => 'Pasien',
+                    'href' => route('staff.patients.index', absolute: false),
+                ],
+            ],
             RoleName::Nurse,
             RoleName::Management => [
                 [
