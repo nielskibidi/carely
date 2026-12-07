@@ -1,6 +1,6 @@
 # PROGRESS — Carely
 
-Last updated: 6 December 2026
+Last updated: 7 December 2026
 
 This file tracks what is actually implemented and verified. Requirements live in `PRD.md`,
 technical rules in `ARCHITECTURE.md`, UI rules in `DESIGN.md`, working rules in `AGENTS.md`.
@@ -16,8 +16,8 @@ Foundation is in place (Laravel 13 + Inertia v3 + Vue 3 starter kit, Fortify aut
 at the database/model level only, role/permission (Phase 0.2) is installed with the five roles, two
 permissions, and five development accounts, the teal Carely theme (Phase 0.3) is applied in light and
 dark mode, and Phase 0.4 adds role-aware navigation plus post-login redirects with a safe fallback.
-Forbidden (403) responses now render a dedicated Indonesian Inertia page instead of Laravel's default
-error screen.
+Forbidden (403) and Not Found (404) responses now render dedicated Indonesian Inertia pages instead of
+Laravel's default error screen.
 
 Still open: English starter-kit copy on auth/settings pages, role-specific destination pages (patient
 home, staff work lists, admin dashboard, reports), Policies, and every HTTP layer for master data (no
@@ -27,7 +27,7 @@ dashboard as their start page.
 CI: the `tests` workflow now provisions an ephemeral MySQL 8.4 service for `php artisan migrate --force`
 (local result not yet confirmed on GitHub).
 
-Test suite: 61 tests / 277 assertions, all passing.
+Test suite: 66 tests / 323 assertions, all passing.
 
 ---
 
@@ -396,6 +396,49 @@ npm run types:check                       -> passed
 npm run build                             -> success (3749 modules, Forbidden chunk emitted)
 ```
 
+### 2.9 Not Found (404) page — Indonesian microcopy and Carely layout
+
+Laravel already returned HTTP 404 for unknown URLs and missing resources, but the body was the default
+English error screen. This task only replaced how a 404 is rendered; routing, authorization, and the 403
+page were left untouched.
+
+Implementation:
+
+- `app/Providers/AppServiceProvider.php` extends the existing `Inertia::handleExceptionsUsing()` callback.
+  JSON/API requests (JSON `Accept` without the `X-Inertia` header) are still returned untouched. The
+  callback now uses a `match` on the original status code: `403` keeps rendering `errors/Forbidden` exactly
+  as before, and `404` renders `errors/NotFound`. Any other status still returns `null`, so Laravel's
+  default handling stays in place.
+- The 404 exception response keeps the original status code (`ExceptionResponse` sets it from the
+  underlying Symfony response), so the browser and tests still receive 404, not a 200 page.
+- Both pages receive only the status, app name, Indonesian microcopy, and the existing `home` route. No
+  exception message, stack trace, path, model, or database detail is rendered, so a private resource is
+  never disclosed by the page.
+- `resources/js/pages/errors/NotFound.vue` is a standalone, mobile-first page that mirrors the 403 layout:
+  Carely logo mark, existing tokens (`bg-background`, `bg-card`, `bg-accent`, `text-primary`,
+  `text-muted-foreground`), one `h1`, the visible code `404`, and a `min-h-11` primary button. It shows
+  "Halaman Tidak Ditemukan", "Halaman yang Anda cari tidak tersedia atau mungkin telah dipindahkan.", and
+  "Kembali ke Beranda" linking to the `home` route. Light/dark mode and responsive sizing come from the
+  shared tokens, with no hard-coded colours and no authenticated layout.
+- `resources/js/app.ts` already returns no layout for `errors/*`, so the new page needs no change there.
+- `tests/Feature/NotFoundPageTest.php` covers: an unknown URL returns 404 with the `errors/NotFound`
+  component and the Indonesian title/description/button, Inertia requests receive the same component as an
+  Inertia JSON response with status 404, the page never leaks exception or vendor details, JSON clients keep
+  a JSON error body, and the forbidden page still renders for a no-role account.
+
+Verified on 7 December 2026:
+
+```
+php artisan test --compact tests/Feature/NotFoundPageTest.php \
+  tests/Feature/ForbiddenPageTest.php    -> 7 passed, 77 assertions
+php artisan test --compact               -> 66 passed, 323 assertions
+vendor/bin/pint --dirty --format agent   -> passed
+composer types:check (PHPStan)           -> 0 errors
+npm run check                            -> 67 files formatted, 0 lint issues
+npm run types:check                      -> passed
+npm run build                            -> success (3751 modules, NotFound chunk emitted)
+```
+
 ---
 
 ## 3. Key Decisions Taken
@@ -473,10 +516,11 @@ npm run build                             -> success (3749 modules, Forbidden ch
   a warning toast; registration sends them to the public page with an info toast; `/dashboard` returns
   403 through the Spatie role middleware. This keeps the fallback clear without granting unverified
   roles access to the app shell.
-- **Only 403 pages are rendered through Inertia for now.** The exception handler checks the status code
-  and leaves JSON/API responses untouched; other error statuses keep Laravel's default handling until
-  their own screens are specified. The 403 page receives only the microcopy and a safe `home` route, not
-  role names or authorization details, so the screen cannot leak why access was denied.
+- **403 and 404 pages are rendered through Inertia; other errors are not.** The exception handler checks the
+  status code and leaves JSON/API responses untouched; `500`, `503`, and other statuses keep Laravel's
+  default handling until their own screens are specified. Both pages receive only the microcopy and a safe
+  `home` route, never role names, authorization details, exception messages, or resource identifiers, so a
+  404 cannot be used to confirm that a private resource exists.
 - **Only existing destinations appear in the menu.** `DESIGN.md` §6.3 lists future pages; adding links
   to routes that do not exist would cause 404/500 errors. The missing entries are documented as pending
   instead of being faked.
@@ -539,8 +583,9 @@ npm run build                             -> success (3749 modules, Forbidden ch
   middleware alias; those belong to the modules that need them. Settings routes remain `auth`-only by
   design.
 - Accounts without a role, or with a Spatie role outside `RoleName`, get HTTP 403 on `/dashboard`; the
-  response now renders the Indonesian Carely 403 page from `DESIGN.md` §10. Other error statuses
-  (404, 500, 503, ...) still use Laravel's default pages and are outside this task's scope.
+  response now renders the Indonesian Carely 403 page from `DESIGN.md` §10. Unknown URLs and missing
+  resources now render the Indonesian Carely 404 page. Other error statuses (500, 503, ...) still use
+  Laravel's default pages and are outside this task's scope.
 - Self-registered accounts are still role-less until F-01/Phase 2 (patient role) or F-18 (staff role
   assignment), so they are routed to the public page with an info toast rather than the dashboard.
 - `patient`, `nurse`, and `management` currently have no permissions at all. That is intentional until the
